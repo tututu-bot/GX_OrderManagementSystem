@@ -531,6 +531,18 @@
             font-size: 13px;
         }
 
+        .item-card-grid .form-row input[type=number]::-webkit-inner-spin-button,
+        .item-card-grid .form-row input[type=number]::-webkit-outer-spin-button,
+        .no-spinner::-webkit-inner-spin-button,
+        .no-spinner::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .item-card-grid .form-row input[type=number],
+        .no-spinner {
+            -moz-appearance: textfield;
+        }
+
         .item-card-grid .form-row label {
             font-size: 12px;
             color: #666666;
@@ -1873,7 +1885,8 @@
                                 <td>
                                     <button class="btn btn-xs btn-primary" @click="viewOrderDetail(item.id)" style="margin-right:4px;">查看</button>
                                     <button v-if="item.status !== '已作废' && item.status !== '已完成'" class="btn btn-xs btn-warning" @click="openEditOrderDialog(item)" style="margin-right:4px;">修改</button>
-                                    <button v-if="item.status !== '已作废' && item.status !== '已完成'" class="btn btn-xs btn-danger" @click="cancelOrder(item.id)">作废</button>
+                                    <button v-if="item.status !== '已作废' && item.status !== '已完成'" class="btn btn-xs btn-danger" @click="cancelOrder(item.id)" style="margin-right:4px;">作废</button>
+                                    <button v-if="item.status === '进行中'" class="btn btn-xs" style="background:#16A34A;color:#fff;border-color:#16A34A;" @click="clearOrderDebt(item)">结清</button>
                                 </td>
                             </tr>
                         </tbody>
@@ -1935,6 +1948,7 @@
                                 <div class="data-card-actions" @click.stop>
                                     <button v-if="item.status !== '已作废' && item.status !== '已完成'" class="btn btn-xs btn-warning" @click="openEditOrderDialog(item)">修改</button>
                                     <button v-if="item.status !== '已作废' && item.status !== '已完成'" class="btn btn-xs btn-danger" @click="cancelOrder(item.id)">作废</button>
+                                    <button v-if="item.status === '进行中'" class="btn btn-xs" style="background:#16A34A;color:#fff;" @click="clearOrderDebt(item)">结清</button>
                                 </div>
                             </div>
                             <!-- 加载更多指示器 -->
@@ -2436,7 +2450,6 @@
                     <select v-model="customerForm.category">
                         <option value="零售">零售</option>
                         <option value="批发">批发</option>
-                        <option value="老客户">老客户</option>
                     </select>
                 </div>
                 <div class="form-row">
@@ -2583,20 +2596,26 @@
                                @input="showCustomerSuggestions = true; orderForm.customerId = ''"
                                @blur="handleCustomerBlur"
                                style="width:100%;height:36px;padding:0 12px;font-size:14px;font-family:inherit;border:1px solid #E5E5E5;border-radius:8px;outline:none;">
-                        <div v-if="showCustomerSuggestions && customerSuggestions.length > 0"
-                             class="suggestion-dropdown">
-                            <div v-for="c in customerSuggestions" :key="c.id"
-                                 class="suggestion-item"
-                                 :class="{ selected: orderForm.customerId === c.id }"
-                                 @mousedown.prevent="selectOrderCustomer(c)">
-                                <span>{{ c.customerName }}</span>
-                                <span style="font-size:12px;color:#9CA3AF;">{{ c.phone || '无电话' }}</span>
+                        <div v-if="showCustomerSuggestions && (customerSuggestions.length > 0 || customerSearchText)"
+                             class="suggestion-dropdown" style="display:flex;flex-direction:column;">
+                            <div style="max-height:160px;overflow-y:auto;">
+                                <div v-if="customerSuggestions.length > 0">
+                                    <div v-for="c in customerSuggestions" :key="c.id"
+                                         class="suggestion-item"
+                                         :class="{ selected: orderForm.customerId === c.id }"
+                                         @mousedown.prevent="selectOrderCustomer(c)">
+                                        <span>{{ c.customerName }}</span>
+                                        <span style="font-size:12px;color:#9CA3AF;">{{ c.phone || '无电话' }}</span>
+                                    </div>
+                                </div>
+                                <div v-if="customerSearchText && customerSuggestions.length === 0"
+                                     class="suggestion-item" style="color:#9CA3AF;cursor:default;">
+                                    未找到匹配的客户
+                                </div>
                             </div>
-                        </div>
-                        <div v-if="showCustomerSuggestions && customerSearchText && customerSuggestions.length === 0"
-                             class="suggestion-dropdown">
-                            <div class="suggestion-item" style="color:#9CA3AF;cursor:default;">
-                                未找到匹配的客户
+                            <div @mousedown.prevent="openQuickCustomer()" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 16px;border-top:1px solid #E5E5E5;color:#6B4BFF;font-size:13px;cursor:pointer;user-select:none;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B4BFF" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                新增客户
                             </div>
                         </div>
                     </div>
@@ -2679,9 +2698,28 @@
                             </div>
                         </div>
                         <div class="item-card-grid">
-                            <div class="form-row">
+                            <div class="form-row" style="position:relative;">
                                 <label>商品 <span style="color:#DC2626;">*</span></label>
-                                <input type="text" v-model="item.productName" placeholder="点击选择商品..." readonly @click="openProductSelect(idx)" style="cursor:pointer;background:#F9F9F9;">
+                                <input type="text" v-model="item.productName" placeholder="输入商品名称搜索或点击查看商品..."
+                                    @focus="activeProductSearchIdx = idx"
+                                    @input="activeProductSearchIdx = idx"
+                                    @blur="blurProductSearch"
+                                    style="width:100%;height:36px;padding:0 12px;font-size:13px;font-family:inherit;border:1px solid #E5E5E5;border-radius:8px;outline:none;">
+                                <div v-if="activeProductSearchIdx === idx && productSuggestionsForOrder.length > 0"
+                                     class="suggestion-dropdown" style="overflow:hidden;display:flex;flex-direction:column;padding:0;">
+                                    <div style="max-height:180px;overflow-y:auto;padding:4px 0;">
+                                        <div v-for="sug in productSuggestionsForOrder" :key="sug.id"
+                                             class="suggestion-item"
+                                             @mousedown.prevent="selectProductSuggestion(sug)">
+                                            <span style="font-weight:500;">{{ sug.productName }}</span>
+                                            <span style="font-size:12px;color:#9CA3AF;margin-left:6px;">{{ sug.color }} {{ sug.size }}</span>
+                                        </div>
+                                    </div>
+                                    <div @mousedown.prevent="activeProductSearchIdx = -1; openProductSelect(idx)" style="flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 16px;border-top:1px solid #E5E5E5;color:#6B4BFF;font-size:13px;cursor:pointer;user-select:none;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B4BFF" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        查看全部商品
+                                    </div>
+                                </div>
                             </div>
                             <div class="form-row">
                                 <label>颜色</label>
@@ -2739,15 +2777,14 @@
                         <label>收款方式 <span style="color:#DC2626;">*</span></label>
                         <select v-model="orderForm.paymentMethod" @change="onPaymentMethodChange">
                             <option value="">请选择</option>
-                            <option value="现金">现金</option>
-                            <option value="微信">微信</option>
-                            <option value="支付宝">支付宝</option>
-                            <option value="月结">月结</option>
+                            <option value="现结">现结</option>
+                            <option value="赊账">赊账</option>
                         </select>
                     </div>
                     <div class="form-row" style="flex:1;min-width:120px;">
                         <label>本次收款（元）</label>
-                        <input type="number" v-model.number="orderForm.receivedAmount" placeholder="0.00" step="0.01" min="0" style="text-align:right;">
+                        <input type="number" v-model.number="orderForm.receivedAmount" placeholder="0.00" step="0.01" min="0" style="text-align:right;-moz-appearance:textfield;" class="no-spinner">
+
                     </div>
                 </div>
 
@@ -2849,6 +2886,42 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" @click="showProductSelectDialog = false">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 快速新增客户弹窗 ========== -->
+    <div v-cloak v-if="showQuickCustomerDialog" class="modal-overlay" @click.self="showQuickCustomerDialog = false">
+        <div class="modal-card" style="max-width:420px;">
+            <div class="modal-header">
+                <h3>新增客户</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <label>客户名称 <span style="color:#DC2626;">*</span></label>
+                    <input type="text" v-model="quickCustomerForm.customerName" placeholder="请输入客户名称">
+                </div>
+                <div class="form-row">
+                    <label>联系电话</label>
+                    <input type="text" v-model="quickCustomerForm.phone" placeholder="请输入联系电话">
+                </div>
+                <div class="form-row">
+                    <label>地址</label>
+                    <input type="text" v-model="quickCustomerForm.address" placeholder="请输入地址">
+                </div>
+                <div class="form-row">
+                    <label>客户分类</label>
+                    <select v-model="quickCustomerForm.category">
+                        <option value="零售">零售</option>
+                        <option value="批发">批发</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" @click="showQuickCustomerDialog = false">取消</button>
+                <button class="btn btn-primary" :disabled="quickCustomerSaving" @click="saveQuickCustomer">
+                    {{ quickCustomerSaving ? '保存中...' : '保存' }}
+                </button>
             </div>
         </div>
     </div>
@@ -3254,6 +3327,7 @@
 
             /* ========== 商品管理数据 ========== */
             const productList = ref([]);
+            const allProductList = ref([]);
             const productLoading = ref(false);
             const showProductDialog = ref(false);
             const productSaving = ref(false);
@@ -3304,12 +3378,12 @@
             const orderFilter = reactive({
                 customerName: '',
                 paymentMethods: [],
-                statusList: [],
-                orderDateStart: '',
-                orderDateEnd: ''
+                statusList: ['进行中'],
+                orderDateStart: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                orderDateEnd: new Date().toISOString().split('T')[0]
             });
 
-            const paymentMethodOptions = ['现金', '微信', '支付宝', '月结'];
+            const paymentMethodOptions = ['现结', '赊账'];
             const statusOptions = ['进行中', '已完成', '已作废'];
 
             /* ========== 新增/编辑订单数据 ========== */
@@ -3339,6 +3413,46 @@
                 );
             });
 
+            /* ========== 快速新增客户 ========== */
+            const showQuickCustomerDialog = ref(false);
+            const quickCustomerSaving = ref(false);
+            const quickCustomerForm = reactive({ customerName: '', phone: '', address: '', category: '零售' });
+            const openQuickCustomer = () => {
+                quickCustomerForm.customerName = customerSearchText.value || '';
+                quickCustomerForm.phone = '';
+                quickCustomerForm.address = '';
+                quickCustomerForm.category = '零售';
+                showCustomerSuggestions.value = false;
+                showQuickCustomerDialog.value = true;
+            };
+            const saveQuickCustomer = async () => {
+                if (!quickCustomerForm.customerName.trim()) { ElMessage.warning('请输入客户名称'); return; }
+                quickCustomerSaving.value = true;
+                try {
+                    const res = await fetch('/api/customer', {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify(quickCustomerForm)
+                    });
+                    const result = await handleResponse(res);
+                    if (result && result.code === 200) {
+                        ElMessage.success('客户创建成功');
+                        showQuickCustomerDialog.value = false;
+                        // 刷新客户列表并自动选中新客户
+                        await loadCustomers();
+                        const newId = result.data.customerId;
+                        orderForm.customerId = newId;
+                        customerSearchText.value = quickCustomerForm.customerName;
+                    } else {
+                        ElMessage.error(result.message || '创建失败');
+                    }
+                } catch (e) {
+                    ElMessage.error('创建失败');
+                } finally {
+                    quickCustomerSaving.value = false;
+                }
+            };
+
             /* ========== 订单详情数据 ========== */
             const showOrderDetailDialog = ref(false);
             const showOrderDetailFullscreen = ref(false);
@@ -3360,9 +3474,9 @@
             const debtFilter = reactive({
                 customerIds: [],
                 orderNo: '',
-                dateStart: '',
-                dateEnd: '',
-                status: []
+                dateStart: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                dateEnd: new Date().toISOString().split('T')[0],
+                status: ['UNSETTLED', 'PARTIAL']
             });
             const showDebtCustomerPanel = ref(false);
             const debtStatusOptions = [
@@ -3427,6 +3541,50 @@
             const expandedProductNames = ref([]);
             const expandedColorKeys = ref([]);
 
+            /* ========== 订单中商品搜索 ========== */
+            const getSpecParts = (spec) => {
+                if (!spec) return ['', '', ''];
+                const parts = spec.split(';');
+                return [parts[0] || '', parts[1] || '', parts[2] || ''];
+            };
+            const activeProductSearchIdx = ref(-1);
+            const blurProductSearch = () => {
+                setTimeout(() => { activeProductSearchIdx.value = -1; }, 200);
+            };
+            const productSuggestionsForOrder = computed(() => {
+                const idx = activeProductSearchIdx.value;
+                if (idx < 0 || idx >= orderItems.value.length) return [];
+                const text = (orderItems.value[idx].productName || '').trim().toLowerCase();
+                const products = allProductList.value.length > 0 ? allProductList.value : productList.value;
+                const result = [];
+                for (const p of products) {
+                    const name = (p.productName || '').toLowerCase();
+                    if (!text || name.includes(text)) {
+                        const [color, size, yardCode] = getSpecParts(p.specification);
+                        result.push({
+                            id: p.id, productCode: p.productCode, productName: p.productName,
+                            color, size, yardCode,
+                            unit: p.unit, unitPrice: p.unitPrice, specification: p.specification
+                        });
+                    }
+                }
+                return result;
+            });
+            const selectProductSuggestion = (product) => {
+                const idx = activeProductSearchIdx.value;
+                if (idx < 0) return;
+                const item = orderItems.value[idx];
+                item.productCode = product.productCode || '';
+                item.productName = product.productName || '';
+                item.itemColor = product.color || '';
+                item.itemSize = product.size || '';
+                item.itemYardCode = product.yardCode || '';
+                item.unit = product.unit || '';
+                item.unitPrice = product.unitPrice || 0;
+                activeProductSearchIdx.value = -1;
+                calcItemAmount(item);
+            };
+
             /* ========== 状态映射 ========== */
             // 订单状态中文映射：后端存储中文，前端直接显示
             // 如后端存储为英文，可通过此映射转换
@@ -3480,8 +3638,13 @@
             });
             const totalClearedDebt = computed(() => {
                 return debtList.value
-                    .filter(d => d.status === 'SETTLED')
-                    .reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0)
+                    .filter(d => d.status === 'SETTLED' || d.status === 'PARTIAL')
+                    .reduce((sum, d) => {
+                        if (d.status === 'SETTLED') {
+                            return sum + (parseFloat(d.amount) || 0);
+                        }
+                        return sum + ((parseFloat(d.amount) || 0) - (parseFloat(d.unsettledAmount) || 0));
+                    }, 0)
                     .toFixed(2);
             });
 
@@ -3548,7 +3711,14 @@
                     route = 'debt';
                     const dParams = new URLSearchParams(hash.split('?')[1] || '');
                     const cid = dParams.get('customerId');
-                    debtFilter.customerIds = cid ? [Number(cid)] : [];
+                    if (cid) {
+                        debtFilter.customerIds = [Number(cid)];
+                        debtFilter.dateStart = '';
+                        debtFilter.dateEnd = '';
+                        debtFilter.status = ['UNSETTLED', 'PARTIAL'];
+                    } else {
+                        debtFilter.customerIds = [];
+                    }
                 } else if (hash.startsWith('#/repayment')) {
                     route = 'repayment';
                     const params = new URLSearchParams(hash.split('?')[1] || '');
@@ -4104,9 +4274,9 @@
             const resetOrderFilter = () => {
                 orderFilter.customerName = '';
                 orderFilter.paymentMethods = [];
-                orderFilter.statusList = [];
-                orderFilter.orderDateStart = '';
-                orderFilter.orderDateEnd = '';
+                orderFilter.statusList = ['进行中'];
+                orderFilter.orderDateStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                orderFilter.orderDateEnd = new Date().toISOString().split('T')[0];
                 orderPageNum.value = 1;
                 loadOrders();
             };
@@ -4155,19 +4325,19 @@
                 return debt > 0 ? debt : 0;
             });
 
-            const debtDefaultMethods = ['月结', '现金', '支付宝', '微信'];
+            const debtDefaultMethods = ['赊账', '现结'];
 
             const calcOrderTotal = () => {
                 orderForm.receivableAmount = orderReceivable.value;
                 if (orderDialogMode.value !== 'edit') {
-                    // 月结/现金/支付宝/微信：默认产生欠款，不自动填写收款金额
+                    // 赊账：默认产生欠款，不自动填写收款金额；现结：默认全额收款
                     if (orderForm.paymentMethod && !debtDefaultMethods.includes(orderForm.paymentMethod)) {
                         orderForm.receivedAmount = orderReceivable.value;
                     }
                 }
             };
 
-            // 收款方式变化时：月结/现金/支付宝/微信默认本次收款=0（全部计为欠款）
+            // 收款方式变化时：赊账默认本次收款=0（全部计为欠款），现结默认全额收款
             const onPaymentMethodChange = () => {
                 if (orderDialogMode.value === 'edit') return;
                 if (debtDefaultMethods.includes(orderForm.paymentMethod)) {
@@ -4191,8 +4361,9 @@
                 });
                 orderItems.value = [];
                 customerSearchText.value = '';
-                // 加载全部客户用于搜索匹配
+                // 加载全部客户和商品用于搜索匹配
                 loadAllCustomers();
+                loadAllProducts();
                 showOrderDialog.value = true;
                 if (isMobile.value) history.pushState({ fullscreenView: true }, '');
             };
@@ -4207,6 +4378,19 @@
                     }
                 } catch (e) {
                     console.error('加载全部客户失败', e);
+                }
+            };
+
+            // 加载全部商品（不分页），用于订单弹窗搜索
+            const loadAllProducts = async () => {
+                try {
+                    const res = await fetch('/api/product', { headers: getAuthHeaders() });
+                    const result = await handleResponse(res);
+                    if (result && result.code === 200) {
+                        allProductList.value = result.data || [];
+                    }
+                } catch (e) {
+                    console.error('加载全部商品失败', e);
                 }
             };
 
@@ -4504,7 +4688,7 @@
                         loadOrders();
                         loadCustomers(); // 更新客户欠款
                     } else if (result) {
-                        ElMessage.error(result.msg || '作废失败');
+                        ElMessage.error(result.message || '作废失败');
                     }
                 } catch (e) {
                     if (e !== 'cancel') ElMessage.error('作废失败');
@@ -4575,9 +4759,9 @@
             const resetDebtFilter = () => {
                 debtFilter.customerIds = [];
                 debtFilter.orderNo = '';
-                debtFilter.dateStart = '';
-                debtFilter.dateEnd = '';
-                debtFilter.status = [];
+                debtFilter.dateStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                debtFilter.dateEnd = new Date().toISOString().split('T')[0];
+                debtFilter.status = ['UNSETTLED', 'PARTIAL'];
                 showDebtCustomerPanel.value = false;
                 debtCustomerSearchText.value = '';
                 debtPageNum.value = 1;
@@ -4702,6 +4886,45 @@
                 showRepaymentDialog.value = true;
             };
 
+            // 订单列表结清
+            const clearOrderDebt = (order) => {
+                ElMessageBox.confirm(
+                    `确认结清该订单？欠款 ${order.currentDebt} 元将全部还清。`,
+                    '确认结清',
+                    { confirmButtonText: '是', cancelButtonText: '否', type: 'warning' }
+                ).then(async () => {
+                    try {
+                        const debtsRes = await fetch(`/api/order/debts/all?orderNo=${encodeURIComponent(order.orderNo)}&pageNum=1&pageSize=1`, { headers: getAuthHeaders() });
+                        const debtsResult = await handleResponse(debtsRes);
+                        if (!debtsResult || !debtsResult.data || !debtsResult.data.list || debtsResult.data.list.length === 0) {
+                            ElMessage.error('未找到对应欠款记录');
+                            return;
+                        }
+                        const debt = debtsResult.data.list[0];
+                        const res = await fetch('/api/repayment', {
+                            method: 'POST',
+                            headers: getAuthHeaders(),
+                            body: JSON.stringify({
+                                debtId: debt.id,
+                                amount: parseFloat(debt.unsettledAmount),
+                                paymentMethod: null,
+                                remark: '一键结清'
+                            })
+                        });
+                        const result = await handleResponse(res);
+                        if (result && result.code === 200) {
+                            ElMessage.success('结清成功');
+                            loadOrders();
+                            loadCustomers();
+                        } else {
+                            ElMessage.error(result.message || '结清失败');
+                        }
+                    } catch (e) {
+                        ElMessage.error('结清失败');
+                    }
+                }).catch(() => {});
+            };
+
             // 一键结清
             const clearDebt = (item) => {
                 ElMessageBox.confirm(
@@ -4727,7 +4950,7 @@
                             loadDebts();
                             loadCustomers();
                         } else {
-                            ElMessage.error(result.msg || '结清失败');
+                            ElMessage.error(result.message || '结清失败');
                         }
                     } catch (e) {
                         ElMessage.error('结清失败');
@@ -4789,7 +5012,7 @@
                             loadDebts();
                             loadCustomers();
                         } else if (result) {
-                            ElMessage.error(result.msg || '还款登记失败');
+                            ElMessage.error(result.message || '还款登记失败');
                         }
                     } catch (e) {
                         ElMessage.error('还款登记失败');
@@ -4825,7 +5048,7 @@
                             loadDebts();
                             loadCustomers();
                         } else if (result) {
-                            ElMessage.error(result.msg || '还款登记失败');
+                            ElMessage.error(result.message || '还款登记失败');
                         }
                     } catch (e) {
                         ElMessage.error('还款登记失败');
@@ -5009,6 +5232,7 @@
                 orderPageNum, orderPageSize, orderTotal, orderTotalPages,
                 orderFilter, resetOrderFilter, loadOrders, loadMoreOrders,
                 showOrderDialog, orderDialogMode, orderSaving, orderForm, orderItems,
+                showQuickCustomerDialog, quickCustomerForm, quickCustomerSaving, openQuickCustomer, saveQuickCustomer,
                 openOrderDialog, openEditOrderDialog, onOrderCustomerChange, addOrderItem, removeOrderItem,
                 customerSearchText, showCustomerSuggestions, customerSuggestions,
                 selectOrderCustomer, clearOrderCustomer, handleCustomerBlur, loadAllCustomers,
@@ -5017,6 +5241,7 @@
                 getCustomerName, getStatusText, getStatusClass,
                 showOrderDetailDialog, showOrderDetailFullscreen, orderDetail, viewOrderDetail, cancelOrder, closeDetailFullscreen, detailTouchX, handleDetailSwipe,
                 orderSort, debtSort, repaymentSort, toggleSort,
+                activeProductSearchIdx, productSuggestionsForOrder, selectProductSuggestion, blurProductSearch,
                 productTree, showProductSelectDialog, expandedProductNames, expandedColorKeys,
                 openProductSelect, selectProduct, toggleProductGroup, toggleColorGroup,
                 countProductsInGroup, getSizeFromSpec,
@@ -5031,7 +5256,7 @@
                 repaymentList, repaymentLoading, showRepaymentDialog, repaymentSaving, repaymentForm,
                 currentRepayDebt, customerDebtSummaries,
                 loadRepayments, loadMoreRepayments, loadCustomerDebtSummaries, openRepaymentDialog, quickRepay,
-                openDebtRepay, clearDebt, submitRepayment,
+                openDebtRepay, clearOrderDebt, clearDebt, submitRepayment,
                 repaymentPageNum, repaymentPageSize, repaymentTotal, repaymentTotalPages,
                 isMobile,
                 showOrderFilterSheet, showDebtFilterSheet, clearDebtCustomerSearch,

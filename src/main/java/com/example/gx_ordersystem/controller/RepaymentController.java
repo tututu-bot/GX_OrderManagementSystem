@@ -113,7 +113,13 @@ public class RepaymentController {
         BigDecimal oldSettled = debt.getSettledAmount() != null ? debt.getSettledAmount() : BigDecimal.ZERO;
         BigDecimal newSettled = oldSettled.add(amount);
         debt.setSettledAmount(newSettled);
-        debt.setStatus(newSettled.compareTo(debt.getAmount()) >= 0 ? "SETTLED" : "PARTIAL");
+        boolean isSettled = newSettled.compareTo(debt.getAmount()) >= 0;
+        debt.setStatus(isSettled ? "SETTLED" : "PARTIAL");
+        if (isSettled) {
+            String settleNote = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(LocalDateTime.now());
+            String oldRemark = debt.getRemark() != null ? debt.getRemark() : "";
+            debt.setRemark(oldRemark + (oldRemark.isEmpty() ? "" : "；") + "结清日期：" + settleNote);
+        }
         debtRecordService.updateById(debt);
 
         // 4. 同步订单：receivedAmount += amount，currentDebt -= amount
