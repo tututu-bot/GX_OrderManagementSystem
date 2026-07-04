@@ -433,13 +433,12 @@ public class OrderController {
 
         Long userId = getCurrentUserId(request);
 
-        // 找到该订单的欠款记录（一对一），直接结清
+        // 找到该订单的欠款记录（一对一），同步作废
         DebtRecord debt = debtRecordService.lambdaQuery()
                 .eq(DebtRecord::getOrderId, id)
                 .one();
-        if (debt != null && !"SETTLED".equals(debt.getStatus())) {
-            debt.setSettledAmount(debt.getAmount());
-            debt.setStatus("SETTLED");
+        if (debt != null && !"SETTLED".equals(debt.getStatus()) && !"VOIDED".equals(debt.getStatus())) {
+            debt.setStatus("VOIDED");
             String oldRemark = debt.getRemark() != null ? debt.getRemark() : "";
             debt.setRemark(oldRemark + "（结清方式：作废订单）");
             debtRecordService.updateById(debt);

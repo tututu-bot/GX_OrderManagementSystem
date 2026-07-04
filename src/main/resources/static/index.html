@@ -1974,7 +1974,7 @@
                         <div class="debt-stats-row" style="display:flex;gap:32px;flex-wrap:wrap;">
                             <div>
                                 <span style="font-size:12px;color:#666;">总欠款笔数</span>
-                                <div style="font-size:20px;font-weight:600;color:#1A1A1A;">{{ debtList.length }} 笔</div>
+                                <div style="font-size:20px;font-weight:600;color:#1A1A1A;">{{ debtCountExVoided }} 笔</div>
                             </div>
                             <div>
                                 <span style="font-size:12px;color:#666;">有效欠款总额</span>
@@ -1993,7 +1993,7 @@
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                                 <div>
                                     <span style="font-size:12px;color:#666;">总欠款笔数</span>
-                                    <div style="font-size:20px;font-weight:600;color:#1A1A1A;">{{ debtList.length }} 笔</div>
+                                    <div style="font-size:20px;font-weight:600;color:#1A1A1A;">{{ debtCountExVoided }} 笔</div>
                                 </div>
                                 <div>
                                     <span style="font-size:12px;color:#666;">有效欠款总额</span>
@@ -2167,8 +2167,8 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <span class="tag" :class="item.status === 'UNSETTLED' ? 'tag-danger' : (item.status === 'PARTIAL' ? 'tag-warning' : 'tag-success')">
-                                        {{ item.status === 'UNSETTLED' ? '未结清' : (item.status === 'PARTIAL' ? '部分结清' : '已结清') }}
+                                    <span class="tag" :class="item.status === 'UNSETTLED' ? 'tag-danger' : (item.status === 'PARTIAL' ? 'tag-warning' : (item.status === 'VOIDED' ? 'tag-default' : 'tag-success'))">
+                                        {{ item.status === 'UNSETTLED' ? '未结清' : (item.status === 'PARTIAL' ? '部分结清' : (item.status === 'VOIDED' ? '已作废' : '已结清')) }}
                                     </span>
                                 </td>
                                 <td>{{ item.remark || '-' }}</td>
@@ -2221,8 +2221,8 @@
                                         <div class="data-card-title">{{ item.customerName || '-' }}</div>
                                         <div class="data-card-subtitle">{{ item.orderNo || '-' }} · {{ formatDateTime(item.createTime) }}</div>
                                     </div>
-                                    <span class="tag" :class="item.status === 'UNSETTLED' ? 'tag-danger' : (item.status === 'PARTIAL' ? 'tag-warning' : 'tag-success')">
-                                        {{ item.status === 'UNSETTLED' ? '未结清' : (item.status === 'PARTIAL' ? '部分结清' : '已结清') }}
+                                    <span class="tag" :class="item.status === 'UNSETTLED' ? 'tag-danger' : (item.status === 'PARTIAL' ? 'tag-warning' : (item.status === 'VOIDED' ? 'tag-default' : 'tag-success'))">
+                                        {{ item.status === 'UNSETTLED' ? '未结清' : (item.status === 'PARTIAL' ? '部分结清' : (item.status === 'VOIDED' ? '已作废' : '已结清')) }}
                                     </span>
                                 </div>
                                 <div class="data-card-body">
@@ -3482,7 +3482,8 @@
             const debtStatusOptions = [
                 { value: 'UNSETTLED', label: '未结清' },
                 { value: 'PARTIAL', label: '部分结清' },
-                { value: 'SETTLED', label: '已结清' }
+                { value: 'SETTLED', label: '已结清' },
+                { value: 'VOIDED', label: '已作废' }
             ];
             const showDebtStatusPanel = ref(false);
             const debtCustomerSearchText = ref('');
@@ -3646,6 +3647,9 @@
                         return sum + ((parseFloat(d.amount) || 0) - (parseFloat(d.unsettledAmount) || 0));
                     }, 0)
                     .toFixed(2);
+            });
+            const debtCountExVoided = computed(() => {
+                return debtList.value.filter(d => d.status !== 'VOIDED').length;
             });
 
             // 打印小票计算属性
@@ -5247,7 +5251,7 @@
                 countProductsInGroup, getSizeFromSpec,
                 paymentMethodOptions, statusOptions,
                 topbarTitle,
-                debtList, debtLoading, loadDebts, loadMoreDebts, formatDateTime, totalValidDebt, totalClearedDebt,
+                debtList, debtLoading, loadDebts, loadMoreDebts, formatDateTime, totalValidDebt, totalClearedDebt, debtCountExVoided,
                 debtFilter, showDebtCustomerPanel, debtCustomerSearchText, debtCustomerFilteredList,
                 resetDebtFilter, toggleDebtFilter, toggleDebtCustomerFilter, toggleDebtCustomerPanel,
                 debtStatusOptions, toggleDebtStatusFilter, showDebtStatusPanel,
