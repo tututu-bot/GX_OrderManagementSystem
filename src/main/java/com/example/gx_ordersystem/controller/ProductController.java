@@ -245,10 +245,14 @@ public class ProductController {
         }
         p.setRemark(fields.size() > 6 && !fields.get(6).isBlank() ? fields.get(6).trim() : null);
 
-        // 组装 specification
-        String spec = color + ";" + size;
-        if (!yardCode.isBlank()) spec += ";" + yardCode;
-        p.setSpecification(spec);
+        // 组装 specification（颜色/尺码/码数全空则不设置规格）
+        if (color.isBlank() && size.isBlank() && yardCode.isBlank()) {
+            p.setSpecification(null);
+        } else {
+            String spec = color + ";" + size;
+            if (!yardCode.isBlank()) spec += ";" + yardCode;
+            p.setSpecification(spec);
+        }
 
         return p;
     }
@@ -285,7 +289,18 @@ public class ProductController {
                 .orderByAsc(Product::getId)
                 .list();
 
-        Map<String, List<Product>> nameGroupMap = products.stream()
+        // 分离：规格不完整的商品归入"其他"（颜色或尺码任一缺失）
+        List<Product> normalProducts = new ArrayList<>();
+        List<Product> otherProducts = new ArrayList<>();
+        for (Product p : products) {
+            if (isSpecIncomplete(p.getSpecification())) {
+                otherProducts.add(p);
+            } else {
+                normalProducts.add(p);
+            }
+        }
+
+        Map<String, List<Product>> nameGroupMap = normalProducts.stream()
                 .collect(Collectors.groupingBy(Product::getProductName, LinkedHashMap::new, Collectors.toList()));
 
         List<Map<String, Object>> tree = new ArrayList<>();
@@ -312,6 +327,23 @@ public class ProductController {
             tree.add(nameNode);
         }
 
+        // 添加"其他"分组（规格不完整的商品）
+        if (!otherProducts.isEmpty()) {
+            Map<String, Object> otherNode = new LinkedHashMap<>();
+            otherNode.put("productName", "其他");
+            otherNode.put("otherChildren", otherProducts);
+            tree.add(otherNode);
+        }
+
         return Result.success(tree);
+    }
+
+    /** 判断规格是否不完整（颜色或尺码任一缺失） */
+    private boolean isSpecIncomplete(String spec) {
+        if (spec == null || spec.isBlank()) return true;
+        String[] parts = spec.split(";");
+        if (parts.length < 2) return true;
+        if (parts[0].isBlank() || parts[1].isBlank()) return true;
+        return false;
     }
 }

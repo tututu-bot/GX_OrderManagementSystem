@@ -357,12 +357,37 @@
         }
 
         .modal-header {
+            position: relative;
             padding: 24px 28px 0;
         }
 
         .modal-header h3 {
             font-size: 18px;
             font-weight: 600;
+            color: #1A1A1A;
+            padding-right: 36px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: none;
+            font-size: 20px;
+            color: #999;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            line-height: 1;
+            transition: all 0.15s;
+        }
+        .modal-close:hover {
+            background: #F3F4F6;
             color: #1A1A1A;
         }
 
@@ -911,7 +936,7 @@
             padding: 20mm 15mm;
             margin: 0 auto;
             background: #FFFFFF;
-            font-family: 'SimSun', 'Songti SC', serif;
+            font-family: 'SimSun', 'STSong', 'Songti SC', 'SimHei', serif;
             color: #000000;
             box-sizing: border-box;
         }
@@ -922,28 +947,30 @@
         }
 
         .print-title {
-            font-size: 28px;
+            /*font-family: "黑体";*/
+            font-size: 36px;
             font-weight: bold;
-            margin-bottom: 8px;
-            letter-spacing: 2px;
+            margin-bottom: 4px;
+            letter-spacing: 0;
         }
 
         .print-user-info {
-            font-size: 13px;
-            color: #333;
-            margin-bottom: 10px;
-            padding-bottom: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #000;
+            /*margin-bottom: 4px;*/
+            /*padding-bottom: 4px;*/
         }
 
         .print-user-row {
-            line-height: 1.6;
+            line-height: 1;
         }
 
         .print-customer-info {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 16px;
+            font-size: 18px;
             font-weight: bold;
             margin-bottom: 12px;
         }
@@ -951,59 +978,79 @@
         .print-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 14px;
+            font-size: 16px;
+            font-weight: bold;
             margin-bottom: 0;
+            border: 2px solid #000;
         }
 
         .print-table th,
         .print-table td {
-            border: 1px solid #000000;
+            border: 1px solid #000;
             padding: 8px 10px;
             text-align: center;
         }
 
-        @media print {
-            .print-table th,
-            .print-table td {
-                border: 1px solid #000000 !important;
-            }
-        }
-
         .print-table th {
             font-weight: bold;
-            background: #FFFFFF;
+            color: #000;
+            white-space: nowrap;
         }
 
         .print-table td {
             height: 30px;
+            color: #000;
+        }
+
+        .print-table tfoot td {
+            border-top: 2px solid #000;
+        }
+
+        .print-table tfoot tr:last-child td {
+            border: 2px solid #000;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 10px;
         }
 
         .print-summary {
             display: flex;
-            flex-wrap: wrap;
-            gap: 8px 32px;
+            justify-content: space-between;
+            flex-wrap: nowrap;
             padding: 10px 0;
-            font-size: 15px;
+            font-size: 17px;
             font-weight: bold;
             margin-bottom: 8px;
         }
 
         .print-remark {
-            font-size: 14px;
+            font-size: 16px;
+            font-weight: bold;
             margin-bottom: 24px;
             min-height: 40px;
+            color: #000;
         }
 
         .print-sign {
             display: flex;
             justify-content: space-between;
-            font-size: 15px;
+            font-size: 17px;
             font-weight: bold;
             padding-top: 16px;
         }
 
         .print-sign span {
             min-width: 180px;
+        }
+
+        @media print {
+            .print-table th,
+            .print-table td {
+                border: 1px solid #000 !important;
+            }
+            .print-table {
+                border: 2px solid #000 !important;
+            }
         }
 
         @media print {
@@ -1022,6 +1069,7 @@
                 width: 100%;
             }
             .print-ticket {
+                font-family: "黑体";
                 width: 100%;
                 padding: 10mm;
                 min-height: auto;
@@ -1175,6 +1223,7 @@
         }
         html.is-mobile .modal-header { padding: 16px 20px 0; flex-shrink: 0; }
         html.is-mobile .modal-header h3 { font-size: 16px; }
+        html.is-mobile .modal-close { top: 12px; right: 12px; width: 36px; height: 36px; font-size: 22px; }
         html.is-mobile .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
         html.is-mobile .modal-body .form-row { margin-bottom: 14px; overflow: hidden; }
         html.is-mobile .modal-body .form-row input,
@@ -1292,9 +1341,9 @@
 
         /* ====== Print ====== */
         html.is-mobile .print-ticket { width: 100% !important; max-width: 100% !important; }
+        html.is-mobile .print-table { border: 2px solid #000 !important; border-collapse: collapse !important; }
         html.is-mobile .print-table th,
         html.is-mobile .print-table td { border: 1px solid #000 !important; }
-        html.is-mobile .print-table { border-collapse: collapse !important; }
 
         /* ====== Debt Stats ====== */
         html.is-mobile .customer-debt-grid { grid-template-columns: 1fr !important; }
@@ -2396,6 +2445,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>修改用户信息</h3>
+                <button class="modal-close" @click="showUserDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="form-row">
@@ -2438,6 +2488,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>{{ customerForm.id ? '编辑客户' : '新增客户' }}</h3>
+                <button class="modal-close" @click="showCustomerDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="form-row">
@@ -2492,6 +2543,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>{{ productForm.id ? '编辑商品' : '新增商品' }}</h3>
+                <button class="modal-close" @click="showProductDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="form-row">
@@ -2544,6 +2596,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>批量导入商品</h3>
+                <button class="modal-close" @click="showImportDialog = false; importResult = null; clearImportFile()">&times;</button>
             </div>
             <div class="modal-body">
                 <p style="font-size:13px;color:#666;margin-bottom:16px;">
@@ -2583,6 +2636,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>{{ orderDialogMode === 'edit' ? '编辑订单' : '新增销售订单' }}</h3>
+                <button class="modal-close" @click="showOrderDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <!-- 客户选择：搜索输入 + 下拉匹配 -->
@@ -2739,7 +2793,7 @@
                             </div>
                             <div class="form-row">
                                 <label>数量</label>
-                                <input type="number" v-model.number="item.quantity" @input="calcItemAmount(item)" placeholder="0" step="0.001" min="0">
+                                <input type="number" v-model.number="item.quantity" @input="calcItemAmount(item)" placeholder="数量" step="0.001" min="0">
                             </div>
                             <div class="form-row">
                                 <label>单价（元）</label>
@@ -2838,6 +2892,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>选择商品</h3>
+                <button class="modal-close" @click="showProductSelectDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <p style="font-size:13px;color:#666;margin-bottom:12px;">名称 → 颜色 → 规格，逐级展开后点击规格即可选中</p>
@@ -2852,7 +2907,21 @@
                             <span>{{ group.productName }}</span>
                             <span style="margin-left:auto;font-size:12px;color:#9CA3AF;font-weight:400;">{{ countProductsInGroup(group) }} 种规格</span>
                         </div>
-                        <div v-if="expandedProductNames.includes(group.productName)" class="product-children" style="padding-left:16px;">
+                        <!-- "其他"分组：直接平铺，无颜色子级 -->
+                        <div v-if="group.productName === '其他' && expandedProductNames.includes('其他')" class="product-children">
+                            <div v-for="product in group.otherChildren" :key="product.id"
+                                 class="product-child-item"
+                                 @click="selectProduct(product)">
+                                <span>
+                                    <span class="spec-name">{{ product.productName }}</span>
+                                    <span v-if="product.specification" style="margin-left:6px;font-size:11px;color:#9CA3AF;">{{ product.specification }}</span>
+                                    <span class="unit-tag">{{ product.unit }}</span>
+                                </span>
+                                <span class="price-tag">{{ product.unitPrice }} 元</span>
+                            </div>
+                        </div>
+                        <!-- 正常分组：颜色 → 规格 -->
+                        <div v-if="group.productName !== '其他' && expandedProductNames.includes(group.productName)" class="product-children" style="padding-left:16px;">
                             <div v-for="colorGroup in group.colors" :key="group.productName + '|' + colorGroup.color" class="product-group">
                                 <div class="product-group-header"
                                      :class="{ expanded: expandedColorKeys.includes(group.productName + '|' + colorGroup.color) }"
@@ -2895,6 +2964,7 @@
         <div class="modal-card" style="max-width:420px;">
             <div class="modal-header">
                 <h3>新增客户</h3>
+                <button class="modal-close" @click="showQuickCustomerDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="form-row">
@@ -2932,6 +3002,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>订单详情</h3>
+                <button class="modal-close" @click="showOrderDetailDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <!-- 基本信息 -->
@@ -3164,6 +3235,7 @@
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
                 <h3>登记还款</h3>
+                <button class="modal-close" @click="showRepaymentDialog = false">&times;</button>
             </div>
             <div class="modal-body">
                 <!-- 欠款信息（只读） -->
@@ -4487,7 +4559,7 @@
                 orderItems.value.push({
                     productCode: '', productName: '', specification: '',
                     itemColor: '', itemSize: '', itemYardCode: '',
-                    unit: '', quantity: 0, unitPrice: 0, amount: 0, remark: ''
+                    unit: '', quantity: '', unitPrice: 0, amount: 0, remark: ''
                 });
                 calcOrderTotal();
             };
@@ -5157,6 +5229,7 @@
             };
 
             const countProductsInGroup = (group) => {
+                if (group.otherChildren) return group.otherChildren.length;
                 if (!group.colors) return 0;
                 return group.colors.reduce((sum, c) => sum + (c.children ? c.children.length : 0), 0);
             };
