@@ -532,3 +532,29 @@ CREATE INDEX IF NOT EXISTS idx_product_user_id ON product(user_id);
 
 -- 为已有数据库添加 user_id 列（SQLite 不支持 IF NOT EXISTS for ALTER，忽略错误）
 -- ALTER TABLE product ADD COLUMN user_id INTEGER DEFAULT 1;
+
+
+-- ============================================================
+-- 表: user_pref (用户偏好设置表)
+-- 用途: 按「用户 + 配置键」保存用户自己的界面/导出偏好，例如订单导出勾选了哪些字段
+-- 说明:
+--   - (user_id, pref_key) 唯一，一个用户一个键只保留一条
+--   - pref_value 存字符串，多值用逗号分隔（如导出字段列表）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS user_pref (
+    -- 设置ID，主键，自增
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    -- 用户ID，外键关联 sys_user 表
+    user_id         INTEGER NOT NULL,
+
+    -- 配置键，如 order_export_columns
+    pref_key        VARCHAR(50) NOT NULL,
+
+    -- 配置值，多个值用逗号分隔
+    pref_value      VARCHAR(2000),
+
+    -- 更新时间
+    update_time     DATETIME DEFAULT (datetime('now', '+8 hours'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_user_pref ON user_pref(user_id, pref_key);

@@ -163,6 +163,8 @@ public class RepaymentController {
         if (customerId != null) {
             wrapper.eq(RepaymentRecord::getCustomerId, customerId);
         }
+        // 退单抵扣不是客户还款，不在还款记录里展示（remark 为空的历史记录要保留）
+        wrapper.and(w -> w.isNull(RepaymentRecord::getRemark).or().notLike(RepaymentRecord::getRemark, "退单抵扣:"));
         boolean asc = "asc".equalsIgnoreCase(sortOrder);
         if ("repaymentDate".equals(sortField)) {
             if (asc) wrapper.orderByAsc(RepaymentRecord::getRepaymentDate);
@@ -221,6 +223,7 @@ public class RepaymentController {
         List<DebtRecord> debts = debtRecordService.lambdaQuery()
                 .eq(DebtRecord::getUserId, userId)
                 .eq(DebtRecord::getCustomerId, customerId)
+                // 可还款的欠款：只取未结清/部分结清
                 .in(DebtRecord::getStatus, Arrays.asList("UNSETTLED", "PARTIAL"))
                 .orderByAsc(DebtRecord::getCreateTime)
                 .list();

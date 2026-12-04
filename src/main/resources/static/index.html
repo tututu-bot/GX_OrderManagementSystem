@@ -60,41 +60,232 @@
 
         /* ---------- 左侧导航栏 ---------- */
         .sidebar {
-            width: 220px;
+            width: 184px;
             background: #FFFFFF;
             border-right: 1px solid #E5E5E5;
             display: flex;
             flex-direction: column;
+            transition: width 0.18s ease;
+            flex-shrink: 0;
+        }
+
+        .sidebar.collapsed {
+            width: 64px;
         }
 
         .sidebar-brand {
-            padding: 24px;
+            padding: 16px 14px;
             border-bottom: 1px solid #E5E5E5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .sidebar.collapsed .sidebar-brand {
+            flex-direction: column;
+            justify-content: center;
+            padding: 12px 8px;
+        }
+
+        .sidebar-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #6B4BFF;
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .topbar-toggle {
+            border: none;
+            background: transparent;
+            color: #666666;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            margin-right: 10px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .topbar-toggle:hover {
+            background: #F5F3FF;
+            color: #6B4BFF;
+        }
+
+        /* 导出字段面板（锚定在导出按钮下方） */
+        .export-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1199;
+        }
+
+        .export-panel {
+            position: fixed;
+            width: 300px;
+            max-height: 420px;
+            display: flex;
+            flex-direction: column;
+            background: #FFFFFF;
+            border: 1px solid #E5E5E5;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            z-index: 1200;
+            overflow: hidden;
+        }
+
+        .export-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-bottom: 1px solid #F0F0F0;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1A1A1A;
+            cursor: move;
+            user-select: none;
+            touch-action: none;
+            flex-shrink: 0;
+        }
+
+        .export-panel.dragging {
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+        }
+
+        .export-panel.dragging .export-panel-body {
+            pointer-events: none;
+        }
+
+        .export-panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 0 10px;
+        }
+
+        .export-panel-group {
+            padding: 8px 14px 2px;
+            font-size: 12px;
+            color: #999999;
+        }
+
+        .export-panel-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 8px;
+            padding: 4px 14px;
+        }
+
+        .export-check {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #333333;
+            cursor: pointer;
+            padding: 3px 0;
+            user-select: none;
+        }
+
+        .export-check:hover {
+            color: #6B4BFF;
+        }
+
+        .export-check input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: #6B4BFF;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .export-panel-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 10px 14px;
+            border-top: 1px solid #F0F0F0;
+            background: #FFFFFF;
+        }
+
+        /* 折叠后悬停图标显示页面名称 */
+        .sidebar.collapsed .nav-item {
+            position: relative;
+        }
+
+        .sidebar.collapsed .nav-item:hover::after {
+            content: attr(data-label);
+            position: absolute;
+            left: calc(100% + 12px);
+            top: 50%;
+            transform: translateY(-50%);
+            background: #1A1A1A;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1;
+            padding: 7px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+            z-index: 3000;
+            pointer-events: none;
+        }
+
+        .sidebar.collapsed .nav-item:hover::before {
+            content: '';
+            position: absolute;
+            left: calc(100% + 6px);
+            top: 50%;
+            transform: translateY(-50%);
+            border: 6px solid transparent;
+            border-right-color: #1A1A1A;
+            z-index: 3000;
+            pointer-events: none;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 10px 0;
+        }
+
+        .sidebar.collapsed .nav-label {
+            display: none;
         }
 
         .sidebar-brand h2 {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 600;
             color: #1A1A1A;
             letter-spacing: -0.02em;
         }
 
         .sidebar-brand p {
-            font-size: 13px;
+            font-size: 12px;
             color: #666666;
             margin-top: 4px;
         }
 
         .nav-menu {
             list-style: none;
-            padding: 12px;
+            padding: 8px;
         }
 
         .nav-item {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 12px 16px;
+            gap: 8px;
+            padding: 10px 10px;
             border-radius: 8px;
             font-size: 14px;
             font-weight: 500;
@@ -234,6 +425,15 @@
             background: #B91C1C;
         }
 
+        .btn-success {
+            color: #FFFFFF;
+            background: #16A34A;
+        }
+
+        .btn-success:hover {
+            background: #15803D;
+        }
+
         .btn-warning {
             color: #FFFFFF;
             background: #D97706;
@@ -266,8 +466,16 @@
         }
 
         /* ---------- 表格 ---------- */
+        /* 表格容器：窄屏时横向滚动，避免字段被挤成竖排 */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
         .data-table {
             width: 100%;
+            min-width: 860px;
             border-collapse: collapse;
             font-size: 14px;
         }
@@ -280,6 +488,7 @@
             background: #FAFAFA;
             border-bottom: 1px solid #E5E5E5;
             font-size: 13px;
+            white-space: nowrap;
         }
 
         .sort-header {
@@ -294,6 +503,22 @@
             padding: 14px 16px;
             border-bottom: 1px solid #F0F0F0;
             color: #1A1A1A;
+            white-space: nowrap;
+        }
+
+        /* 备注类长文本仍允许换行，避免把表格撑太宽 */
+        .data-table td.cell-wrap {
+            white-space: normal;
+            min-width: 140px;
+            max-width: 260px;
+        }
+
+        /* 中等宽度屏幕收紧单元格内边距，尽量一屏放下所有字段 */
+        @media (max-width: 1440px) {
+            .data-table th { padding: 10px 10px; }
+            .data-table td { padding: 12px 10px; }
+            .data-table { font-size: 13px; }
+            .page-card { padding: 20px; }
         }
 
         .data-table tr:hover td {
@@ -1092,6 +1317,7 @@
         html.is-mobile .detail-table { font-size: 11px; }
 
         /* ====== Topbar ====== */
+        html.is-mobile .topbar-toggle { display: none; }
         html.is-mobile .topbar { height: 48px; padding: 0 12px; flex-shrink: 0; position: sticky; top: 0; z-index: 100; }
         html.is-mobile .topbar-title { font-size: 14px; }
         html.is-mobile .page-title { display: none; }
@@ -1364,51 +1590,54 @@
 <div id="app">
     <div class="app-layout">
         <!-- ========== 左侧导航栏 ========== -->
-        <aside class="sidebar">
+        <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
             <div class="sidebar-brand">
-                <h2>管兴订单系统</h2>
-                <p>销售订单管理平台</p>
+                <div v-show="sidebarCollapsed" class="sidebar-logo">管</div>
+                <div v-show="!sidebarCollapsed">
+                    <h2>管兴订单系统</h2>
+                    <p>销售订单管理平台</p>
+                </div>
             </div>
             <ul class="nav-menu">
-                <li style="list-style:none;"><a href="#/order" class="nav-item" :class="{ active: currentRoute === 'order' }" @click.prevent="goNav('order')">
+                <li style="list-style:none;"><a href="#/order" class="nav-item" data-label="订单列表" :class="{ active: currentRoute === 'order' }" @click.prevent="goNav('order')">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
                         <line x1="16" y1="13" x2="8" y2="13"></line>
                         <line x1="16" y1="17" x2="8" y2="17"></line>
                     </svg>
-                    订单列表
+                    <span class="nav-label">订单列表</span>
                 </a></li>
-                <li style="list-style:none;"><a href="#/debt" class="nav-item" :class="{ active: currentRoute === 'debt' }" @click.prevent="goNav('debt')">
+                <li style="list-style:none;"><a href="#/debt" class="nav-item" data-label="欠款列表" :class="{ active: currentRoute === 'debt' }" @click.prevent="goNav('debt')">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="12" y1="1" x2="12" y2="23"></line>
                         <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
                     </svg>
-                    欠款列表
+                    <span class="nav-label">欠款列表</span>
                 </a></li>
-                <li style="list-style:none;"><a href="#/customer" class="nav-item" :class="{ active: currentRoute === 'customer' }" @click.prevent="goNav('customer')">
+                <li style="list-style:none;"><a href="#/customer" class="nav-item" data-label="客户管理" :class="{ active: currentRoute === 'customer' }" @click.prevent="goNav('customer')">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                         <circle cx="9" cy="7" r="4"></circle>
                         <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                         <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                     </svg>
-                    客户管理
+                    <span class="nav-label">客户管理</span>
                 </a></li>
-                <li style="list-style:none;"><a href="#/product" class="nav-item" :class="{ active: currentRoute === 'product' }" @click.prevent="goNav('product')">
+                <li style="list-style:none;"><a href="#/product" class="nav-item" data-label="商品管理" :class="{ active: currentRoute === 'product' }" @click.prevent="goNav('product')">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                         <line x1="3" y1="6" x2="21" y2="6"></line>
                         <path d="M16 10a4 4 0 0 1-8 0"></path>
                     </svg>
-                    商品管理
+                    <span class="nav-label">商品管理</span>
                 </a></li>
-                <li style="list-style:none;"><a href="#/repayment" class="nav-item" :class="{ active: currentRoute === 'repayment' }" @click.prevent="goNav('repayment')">
+                <li style="list-style:none;"><a href="#/repayment" class="nav-item" data-label="还款管理" :class="{ active: currentRoute === 'repayment' }" @click.prevent="goNav('repayment')">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                         <line x1="1" y1="10" x2="23" y2="10"></line>
                     </svg>
-                    还款管理
+                    <span class="nav-label">还款管理</span>
                 </a></li>
             </ul>
         </aside>
@@ -1441,6 +1670,12 @@
         <div class="main-area">
             <!-- ---------- 顶部 Header ---------- -->
             <header class="topbar">
+                <button class="topbar-toggle" @click="toggleSidebar" :title="sidebarCollapsed ? '展开导航' : '收起导航'">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <line x1="9" y1="4" x2="9" y2="20"></line>
+                    </svg>
+                </button>
                 <div class="topbar-title">{{ topbarTitle }}</div>
                 <div class="user-dropdown-wrap">
                     <div class="user-trigger" @click="showDropdown = !showDropdown">
@@ -1545,7 +1780,7 @@
                                 <td>{{ item.coreProduct || '-' }}</td>
                                 <td>{{ item.contactName || '-' }}</td>
                                 <td>{{ item.phone || '-' }}</td>
-                                <td>{{ item.address || '-' }}</td>
+                                <td class="cell-wrap">{{ item.address || '-' }}</td>
                                 <td>{{ item.totalDebt }} 元</td>
                                 <td>
                                     <button class="btn btn-sm btn-primary" @click="openCustomerDialog(item)" style="margin-right:8px;">查看详情</button>
@@ -1700,7 +1935,7 @@
                                 <td>{{ getSpecPart(item.specification, 2) }}</td>
                                 <td>{{ item.unit }}</td>
                                 <td>{{ item.unitPrice }} 元</td>
-                                <td>{{ item.remark || '-' }}</td>
+                                <td class="cell-wrap">{{ item.remark || '-' }}</td>
                                 <td>
                                     <button class="btn btn-sm btn-primary" @click="openProductDialog(item)" style="margin-right:8px;">编辑</button>
                                     <button class="btn btn-sm btn-danger" @click="deleteProduct(item.id)">删除</button>
@@ -1822,6 +2057,9 @@
                         </div>
                         <button class="btn btn-primary" @click="orderPageNum = 1; loadOrders();" style="height:36px;">查询</button>
                         <button class="btn btn-secondary" @click="resetOrderFilter" style="height:36px;">重置</button>
+                        <button class="btn btn-success" :disabled="exportingOrders" @click="openExportPanel()" style="height:36px;padding:0 12px;">
+                            {{ exportingOrders ? '导出中...' : '导出' }}
+                        </button>
                     </div>
 
                     <!-- 移动端搜索 + 筛选按钮 -->
@@ -1882,6 +2120,9 @@
                             <div class="filter-sheet-footer">
                                 <button class="btn btn-secondary" @click="resetOrderFilter(); showOrderFilterSheet = false">重置</button>
                                 <button class="btn btn-primary" @click="showOrderFilterSheet = false; orderPageNum = 1; loadOrders()">查询</button>
+                                <button class="btn btn-success" :disabled="exportingOrders" @click="showOrderFilterSheet = false; openExportPanel($event)">
+                                    {{ exportingOrders ? '导出中...' : '导出' }}
+                                </button>
                             </div>
                             <div class="filter-sheet-handle"></div>
                         </div>
@@ -1914,7 +2155,10 @@
                                 <td colspan="10" style="text-align:center;color:#9CA3AF;padding:40px;">暂无订单数据</td>
                             </tr>
                             <tr v-for="item in orderList" :key="item.id">
-                                <td>{{ item.orderNo }}</td>
+                                <td>
+                                    {{ item.orderNo }}
+                                    <span v-if="item.totalAmount < 0" class="tag tag-warning" style="margin-left:4px;">退单</span>
+                                </td>
                                 <td>{{ getCustomerName(item.customerId) }}</td>
                                 <td>{{ item.salesPerson || '-' }}</td>
                                 <td>{{ item.orderDate || '-' }}</td>
@@ -1975,7 +2219,10 @@
                             <div class="data-card" v-for="item in orderList" :key="item.id" @click="viewOrderDetail(item.id)">
                                 <div class="data-card-header">
                                     <div>
-                                        <div class="data-card-title">{{ item.orderNo }}</div>
+                                        <div class="data-card-title">
+                                            {{ item.orderNo }}
+                                            <span v-if="item.totalAmount < 0" class="tag tag-warning" style="margin-left:4px;">退单</span>
+                                        </div>
                                         <div class="data-card-subtitle">{{ getCustomerName(item.customerId) }} · {{ item.orderDate }}</div>
                                     </div>
                                     <span class="tag" :class="getStatusClass(item.status)">{{ getStatusText(item.status) }}</span>
@@ -2118,6 +2365,9 @@
                         </div>
                         <button class="btn btn-primary" @click="loadDebts();" style="height:36px;">查询</button>
                         <button class="btn btn-secondary" @click="resetDebtFilter" style="height:36px;">重置</button>
+                        <button class="btn btn-success" :disabled="exportingDebts" @click="exportDebts" style="height:36px;padding:0 12px;">
+                            {{ exportingDebts ? '导出中...' : '导出' }}
+                        </button>
                     </div>
 
                     <!-- 移动端筛选面板 -->
@@ -2177,6 +2427,9 @@
                             <div class="filter-sheet-footer">
                                 <button class="btn btn-secondary" @click="resetDebtFilter(); showDebtFilterSheet = false">重置</button>
                                 <button class="btn btn-primary" @click="applyDebtFilterSheet(); showDebtFilterSheet = false">查询</button>
+                                <button class="btn btn-success" :disabled="exportingDebts" @click="showDebtFilterSheet = false; exportDebts()">
+                                    {{ exportingDebts ? '导出中...' : '导出' }}
+                                </button>
                             </div>
                             <div class="filter-sheet-handle"></div>
                         </div>
@@ -2216,11 +2469,11 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <span class="tag" :class="item.status === 'UNSETTLED' ? 'tag-danger' : (item.status === 'PARTIAL' ? 'tag-warning' : (item.status === 'VOIDED' ? 'tag-default' : 'tag-success'))">
-                                        {{ item.status === 'UNSETTLED' ? '未结清' : (item.status === 'PARTIAL' ? '部分结清' : (item.status === 'VOIDED' ? '已作废' : '已结清')) }}
+                                    <span class="tag" :class="debtStatusClass(item.status)">
+                                        {{ debtStatusText(item.status) }}
                                     </span>
                                 </td>
-                                <td>{{ item.remark || '-' }}</td>
+                                <td class="cell-wrap">{{ item.remark || '-' }}</td>
                                 <td>{{ formatDateTime(item.createTime) }}</td>
                                 <td>
                                     <button v-if="item.status === 'UNSETTLED' || item.status === 'PARTIAL'"
@@ -2270,8 +2523,8 @@
                                         <div class="data-card-title">{{ item.customerName || '-' }}</div>
                                         <div class="data-card-subtitle">{{ item.orderNo || '-' }} · {{ formatDateTime(item.createTime) }}</div>
                                     </div>
-                                    <span class="tag" :class="item.status === 'UNSETTLED' ? 'tag-danger' : (item.status === 'PARTIAL' ? 'tag-warning' : (item.status === 'VOIDED' ? 'tag-default' : 'tag-success'))">
-                                        {{ item.status === 'UNSETTLED' ? '未结清' : (item.status === 'PARTIAL' ? '部分结清' : (item.status === 'VOIDED' ? '已作废' : '已结清')) }}
+                                    <span class="tag" :class="debtStatusClass(item.status)">
+                                        {{ debtStatusText(item.status) }}
                                     </span>
                                 </div>
                                 <div class="data-card-body">
@@ -2360,7 +2613,7 @@
                                 </td>
                                 <td>{{ item.paymentMethod || '-' }}</td>
                                 <td>{{ item.repaymentDate || '-' }}</td>
-                                <td>{{ item.remark || '-' }}</td>
+                                <td class="cell-wrap">{{ item.remark || '-' }}</td>
                                 <td>{{ formatDateTime(item.createTime) }}</td>
                             </tr>
                         </tbody>
@@ -2797,7 +3050,7 @@
                             </div>
                             <div class="form-row">
                                 <label>单价（元）</label>
-                                <input type="number" v-model.number="item.unitPrice" @input="calcItemAmount(item)" placeholder="0.00" step="0.01" min="0">
+                                <input type="number" v-model.number="item.unitPrice" @input="calcItemAmount(item)" placeholder="0.00" step="0.01">
                             </div>
                             <div class="form-row">
                                 <label>金额（元）</label>
@@ -2858,7 +3111,8 @@
                     </div>
                     <div class="amount-bar-item">
                         <span class="amount-bar-label">{{ orderDialogMode === 'edit' ? '欠款金额' : '本次欠款' }}</span>
-                        <span class="amount-bar-value" :class="orderCurrentDebt > 0 ? 'debt' : ''">{{ orderCurrentDebt.toFixed(2) }} 元</span>
+                        <span class="amount-bar-value" :class="orderCurrentDebt > 0 ? 'debt' : ''"
+                              :style="orderCurrentDebt < 0 ? 'color:#16A34A;' : ''">{{ orderCurrentDebt.toFixed(2) }} 元</span>
                     </div>
                 </div>
 
@@ -2871,6 +3125,7 @@
                     </svg>
                     本次交易将产生 <strong>{{ orderCurrentDebt.toFixed(2) }} 元</strong> 欠款。保存后会在欠款记录中自动生成一条记录，并更新该客户的累计欠款。
                 </div>
+
 
                 <div class="form-row" style="margin-top:16px;">
                     <label>备注</label>
@@ -2996,12 +3251,52 @@
         </div>
     </div>
 
+    <!-- ========== 导出字段选择面板 ========== -->
+    <div v-if="showExportDialog" class="export-overlay" @click="showExportDialog = false"></div>
+    <div v-if="showExportDialog" class="export-panel"
+         :class="{ dragging: exportDragging }"
+         :style="{ top: exportPanelPos.top + 'px', left: exportPanelPos.left + 'px', maxHeight: exportPanelPos.maxHeight + 'px' }"
+         @click.stop>
+        <div class="export-panel-header" @pointerdown="startExportDrag">
+            <span>导出字段</span>
+            <label class="export-check" style="font-size:12px;color:#666666;">
+                <input type="checkbox" :checked="allExportSelected"
+                       :indeterminate.prop="someExportSelected && !allExportSelected"
+                       @change="toggleAllExport">
+                <span>全选</span>
+            </label>
+        </div>
+        <div class="export-panel-body">
+            <div class="export-panel-group">订单信息</div>
+            <div class="export-panel-list">
+                <label class="export-check" v-for="col in exportOrderColumns" :key="col.key">
+                    <input type="checkbox" :value="col.key" v-model="exportDraft">
+                    <span>{{ col.label }}</span>
+                </label>
+            </div>
+            <div class="export-panel-group">商品明细</div>
+            <div class="export-panel-list">
+                <label class="export-check" v-for="col in exportItemColumns" :key="col.key">
+                    <input type="checkbox" :value="col.key" v-model="exportDraft">
+                    <span>{{ col.label }}</span>
+                </label>
+            </div>
+        </div>
+        <div class="export-panel-footer">
+            <button class="btn btn-secondary" style="height:32px;padding:0 12px;font-size:13px;" @click="showExportDialog = false">取消</button>
+            <button class="btn btn-success" style="height:32px;padding:0 14px;font-size:13px;"
+                    :disabled="exportingOrders" @click="confirmExport">
+                {{ exportingOrders ? '导出中...' : '导出' }}
+            </button>
+        </div>
+    </div>
+
     <!-- ========== 订单详情弹窗 ========== -->
     <div v-cloak v-if="showOrderDetailDialog" class="modal-overlay" @click.self="showOrderDetailDialog = false">
         <div class="modal-card order-modal-card">
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
-                <h3>订单详情</h3>
+                <h3>订单详情<span v-if="(orderDetail.order?.totalAmount || 0) < 0" class="tag tag-warning" style="margin-left:8px;font-size:12px;">退单</span></h3>
                 <button class="modal-close" @click="showOrderDetailDialog = false">&times;</button>
             </div>
             <div class="modal-body">
@@ -3062,7 +3357,7 @@
                         </div>
                         <div class="detail-item">
                             <span class="detail-item-label">本次欠款</span>
-                            <span class="detail-item-value" style="color:#DC2626;">{{ orderDetail.order?.currentDebt || 0 }} 元</span>
+                            <span class="detail-item-value" :style="{color: (orderDetail.order?.currentDebt || 0) > 0 ? '#DC2626' : ((orderDetail.order?.currentDebt || 0) < 0 ? '#16A34A' : '')}">{{ orderDetail.order?.currentDebt || 0 }} 元</span>
                         </div>
                         <div class="detail-item">
                             <span class="detail-item-label">收款方式</span>
@@ -3102,7 +3397,7 @@
                                 <td style="text-align:right;">{{ item.quantity }}</td>
                                 <td style="text-align:right;">{{ item.unitPrice }}</td>
                                 <td style="text-align:right;font-weight:500;">{{ item.amount }}</td>
-                                <td>{{ item.remark || '-' }}</td>
+                                <td class="cell-wrap">{{ item.remark || '-' }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -3138,7 +3433,7 @@
                     <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
             </button>
-            <span style="font-size:16px;font-weight:600;">订单详情</span>
+            <span style="font-size:16px;font-weight:600;">订单详情<span v-if="(orderDetail.order?.totalAmount || 0) < 0" class="tag tag-warning" style="margin-left:6px;font-size:11px;">退单</span></span>
             <button v-if="orderDetail.order?.status !== '已作废'" class="btn btn-xs btn-primary" @click="printOrder" style="margin-left:auto;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
                     <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -3194,7 +3489,7 @@
                     </div>
                     <div class="detail-item">
                         <span class="detail-item-label">本次欠款</span>
-                        <span class="detail-item-value" style="color:#DC2626;">{{ orderDetail.order?.currentDebt || 0 }} 元</span>
+                        <span class="detail-item-value" :style="{color: (orderDetail.order?.currentDebt || 0) > 0 ? '#DC2626' : ((orderDetail.order?.currentDebt || 0) < 0 ? '#16A34A' : '')}">{{ orderDetail.order?.currentDebt || 0 }} 元</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-item-label">收款方式</span>
@@ -3290,7 +3585,7 @@
     <div v-show="showOrderDetailDialog" id="print-area" style="display:none;">
         <div class="print-ticket">
             <div class="print-banner">
-                <div class="print-title">管兴松紧带 销售订单</div>
+                <div class="print-title">管兴松紧带 {{ (orderDetail.order?.totalAmount || 0) < 0 ? '退货单' : '销售订单' }}</div>
                 <div class="print-user-info">
                     <div class="print-user-row">地址：{{ currentUser.address || '' }}</div>
                     <div class="print-user-row">主营产品：{{ currentUser.coreProduct || '' }}</div>
@@ -3375,6 +3670,13 @@
             const userSaving = ref(false);
             const userForm = reactive({ id: null, account: '', realName: '', coreProduct: '', address: '', phone: '', extraInfo: '' });
             const isMobile = ref(false);
+
+            /* ========== 左侧导航栏收缩 ========== */
+            const sidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') === '1');
+            const toggleSidebar = () => {
+                sidebarCollapsed.value = !sidebarCollapsed.value;
+                localStorage.setItem('sidebarCollapsed', sidebarCollapsed.value ? '1' : '0');
+            };
 
             /* ========== 移动端筛选面板 ========== */
             const showOrderFilterSheet = ref(false);
@@ -3510,11 +3812,13 @@
                     if (result && result.code === 200) {
                         ElMessage.success('客户创建成功');
                         showQuickCustomerDialog.value = false;
-                        // 刷新客户列表并自动选中新客户
+                        // 刷新全部客户列表并自动选中新客户（订单弹窗校验依赖 allCustomerList）
+                        await loadAllCustomers();
                         await loadCustomers();
                         const newId = result.data.customerId;
                         orderForm.customerId = newId;
                         customerSearchText.value = quickCustomerForm.customerName;
+                        orderForm.customerName = quickCustomerForm.customerName;
                     } else {
                         ElMessage.error(result.message || '创建失败');
                     }
@@ -3673,11 +3977,53 @@
                 '已作废': 'tag-default'
             };
 
+            // 欠款记录状态
+            const debtStatusText = (status) => {
+                if (status === 'UNSETTLED') return '未结清';
+                if (status === 'PARTIAL') return '部分结清';
+                if (status === 'VOIDED') return '已作废';
+                return '已结清';
+            };
+            const debtStatusClass = (status) => {
+                if (status === 'UNSETTLED') return 'tag-danger';
+                if (status === 'PARTIAL') return 'tag-warning';
+                if (status === 'VOIDED') return 'tag-default';
+                return 'tag-success';
+            };
+
             /* ========== JWT Token 请求辅助函数 ========== */
             const getAuthHeaders = () => ({
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + token.value
             });
+
+            // 带登录态的下载：按 URL 拉取文件并触发浏览器保存
+            const downloadExcelFile = async (url, fileName) => {
+                const res = await fetch(url, { headers: getAuthHeaders() });
+                if (res.status === 401) {
+                    ElMessage.error('登录已过期，请重新登录');
+                    localStorage.removeItem('token');
+                    window.location.href = '/login.html';
+                    return;
+                }
+                if (!res.ok) {
+                    throw new Error('export failed');
+                }
+                const blob = await res.blob();
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+            };
+
+            const excelFileDate = () => {
+                const d = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+            };
 
             const handleResponse = async (res) => {
                 if (res.status === 401) {
@@ -4357,6 +4703,157 @@
                 loadOrders();
             };
 
+            // 订单导出可选字段（顺序与后端一致）
+            const exportOrderColumns = [
+                { key: 'orderNo', label: '单据编号' },
+                { key: 'customer', label: '客户' },
+                { key: 'salesPerson', label: '销售人员' },
+                { key: 'orderDate', label: '单据日期' },
+                { key: 'deliveryDate', label: '交货日期' },
+                { key: 'totalAmount', label: '合计金额' },
+                { key: 'receivedAmount', label: '已收款' },
+                { key: 'currentDebt', label: '本单欠款' },
+                { key: 'paymentMethod', label: '收款方式' },
+                { key: 'status', label: '状态' },
+                { key: 'remark', label: '备注' },
+                { key: 'createTime', label: '创建时间' }
+            ];
+            const exportItemColumns = [
+                { key: 'product', label: '商品' },
+                { key: 'color', label: '颜色' },
+                { key: 'size', label: '尺寸' },
+                { key: 'yard', label: '码数' },
+                { key: 'unit', label: '单位' },
+                { key: 'quantity', label: '数量' },
+                { key: 'unitPrice', label: '单价' },
+                { key: 'amount', label: '小计' }
+            ];
+            const EXPORT_PREF_KEY = 'order_export_columns';
+            const exportAllKeys = () => [...exportOrderColumns, ...exportItemColumns].map(c => c.key);
+
+            const showExportDialog = ref(false);
+            const exportColumns = ref(exportAllKeys());
+            const exportDraft = ref(exportAllKeys());
+            const exportPanelPos = ref({ top: 0, left: 0, maxHeight: 420 });
+            const exportDragging = ref(false);
+            const exportDragState = ref(null);
+
+            // 拖动面板：按住标题栏移动
+            const startExportDrag = (ev) => {
+                if (ev.button !== undefined && ev.button !== 0) return;
+                if (ev.target.closest('input, label, button, a')) return;
+                ev.preventDefault();
+                exportDragState.value = {
+                    startX: ev.clientX,
+                    startY: ev.clientY,
+                    originTop: exportPanelPos.value.top,
+                    originLeft: exportPanelPos.value.left
+                };
+                exportDragging.value = true;
+                window.addEventListener('pointermove', onExportDragMove);
+                window.addEventListener('pointerup', stopExportDrag);
+            };
+
+            const onExportDragMove = (ev) => {
+                const state = exportDragState.value;
+                if (!state) return;
+                const panel = document.querySelector('.export-panel');
+                const panelWidth = panel ? panel.offsetWidth : 300;
+                let top = state.originTop + (ev.clientY - state.startY);
+                let left = state.originLeft + (ev.clientX - state.startX);
+                // 限制在视口内，标题栏始终可抓
+                top = Math.min(Math.max(0, top), window.innerHeight - 48);
+                left = Math.min(Math.max(8 - panelWidth + 80, left), window.innerWidth - 80);
+                exportPanelPos.value = {
+                    ...exportPanelPos.value,
+                    top: Math.round(top),
+                    left: Math.round(left)
+                };
+            };
+
+            const stopExportDrag = () => {
+                exportDragState.value = null;
+                exportDragging.value = false;
+                window.removeEventListener('pointermove', onExportDragMove);
+                window.removeEventListener('pointerup', stopExportDrag);
+            };
+            const allExportSelected = computed(() => exportDraft.value.length === exportAllKeys().length);
+            const someExportSelected = computed(() => exportDraft.value.length > 0);
+
+            // 打开导出字段面板：按按钮位置弹出，并读取当前账号上次的勾选
+            // 面板居中显示（渲染后再按实际尺寸居中）
+            const centerExportPanel = () => {
+                const panel = document.querySelector('.export-panel');
+                const panelWidth = panel ? panel.offsetWidth : 300;
+                const panelHeight = panel ? panel.offsetHeight : 380;
+                const maxHeight = Math.min(420, window.innerHeight - 32);
+                exportPanelPos.value = {
+                    top: Math.max(8, Math.round((window.innerHeight - Math.min(panelHeight, maxHeight)) / 2)),
+                    left: Math.max(8, Math.round((window.innerWidth - panelWidth) / 2)),
+                    maxHeight: Math.round(maxHeight)
+                };
+            };
+
+            const openExportPanel = async () => {
+                try {
+                    const res = await fetch('/api/user/pref/' + EXPORT_PREF_KEY, { headers: getAuthHeaders() });
+                    const result = await handleResponse(res);
+                    if (result && result.code === 200 && result.data) {
+                        const saved = String(result.data).split(',').filter(k => exportAllKeys().includes(k));
+                        exportDraft.value = saved.length > 0 ? saved : exportAllKeys();
+                    } else {
+                        exportDraft.value = exportAllKeys();
+                    }
+                } catch (e) {
+                    exportDraft.value = exportAllKeys();
+                }
+                showExportDialog.value = true;
+                setTimeout(centerExportPanel, 0);
+            };
+
+            const toggleAllExport = () => {
+                exportDraft.value = allExportSelected.value ? [] : exportAllKeys();
+            };
+
+            // 确认导出：记住本账号的勾选，再按勾选字段导出
+            const confirmExport = async () => {
+                if (exportDraft.value.length === 0) {
+                    ElMessage.warning('请至少选择一个字段');
+                    return;
+                }
+                try {
+                    await fetch('/api/user/pref', {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ key: EXPORT_PREF_KEY, value: exportDraft.value.join(',') })
+                    });
+                } catch (e) { }
+                exportColumns.value = [...exportDraft.value];
+                showExportDialog.value = false;
+                await exportOrders();
+            };
+
+            // 导出当前查询条件下的订单（不分页）
+            const exportingOrders = ref(false);
+            const exportOrders = async () => {
+                if (exportingOrders.value) return;
+                exportingOrders.value = true;
+                try {
+                    const params = ['sortField=' + orderSort.field, 'sortOrder=' + orderSort.order];
+                    params.push('columns=' + exportColumns.value.join(','));
+                    if (orderFilter.customerName) params.push('customerName=' + encodeURIComponent(orderFilter.customerName));
+                    if (orderFilter.paymentMethods.length > 0) params.push('paymentMethod=' + orderFilter.paymentMethods.join(','));
+                    if (orderFilter.statusList.length > 0) params.push('status=' + orderFilter.statusList.join(','));
+                    if (orderFilter.orderDateStart) params.push('orderDateStart=' + orderFilter.orderDateStart);
+                    if (orderFilter.orderDateEnd) params.push('orderDateEnd=' + orderFilter.orderDateEnd);
+                    await downloadExcelFile('/api/order/export?' + params.join('&'), '订单列表_' + excelFileDate() + '.xlsx');
+                } catch (e) {
+                    ElMessage.error('导出失败');
+                } finally {
+                    exportingOrders.value = false;
+                }
+            };
+
             // 加载更多订单（移动端无限滚动）
             const loadMoreOrders = () => {
                 if (orderLoading.value) return;
@@ -4383,7 +4880,10 @@
             };
 
             /* ========== 新增/编辑订单 ========== */
-            // 计算单个商品金额
+            // 金额统一保留两位小数（避免浮点误差导致"收款+欠款=应收"校验失败，退单为负数时同样有效）
+            const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+
+            // 计算单个商品金额（单价可为负数：退单时金额为负数）
             const calcItemAmount = (item) => {
                 item.amount = ((item.quantity || 0) * (item.unitPrice || 0));
                 calcOrderTotal();
@@ -4396,9 +4896,10 @@
             const orderTotalQty = computed(() => orderItems.value.reduce((s, i) => s + (i.quantity || 0), 0));
             const orderTotalAmount = computed(() => orderItems.value.reduce((s, i) => s + (i.amount || 0), 0));
             const orderReceivable = computed(() => orderTotalAmount.value);
+            // 本次欠款 = 应收 - 本次收款
+            // 可为负数：退单（单价填负数）时不收钱，直接抵扣客户欠款
             const orderCurrentDebt = computed(() => {
-                const debt = orderReceivable.value - (orderForm.receivedAmount || 0);
-                return debt > 0 ? debt : 0;
+                return orderReceivable.value - (orderForm.receivedAmount || 0);
             });
 
             const debtDefaultMethods = ['赊账', '现结'];
@@ -4584,7 +5085,7 @@
                 // 销售人员默认取当前用户姓名
                 orderForm.salesPerson = currentUser.value.realName || currentUser.value.account;
 
-                // 校验商品明细：名称、数量、单价均必填且金额不能为负
+                // 校验商品明细：名称、数量必填且数量大于0；单价允许为负数（开退单）
                 for (let i = 0; i < orderItems.value.length; i++) {
                     const item = orderItems.value[i];
                     if (!item.productName.trim()) {
@@ -4595,14 +5096,42 @@
                         ElMessage.warning(`商品 ${i + 1} 的数量必须大于0`);
                         return;
                     }
-                    if (item.unitPrice === null || item.unitPrice === undefined || item.unitPrice === '' || item.unitPrice < 0) {
-                        ElMessage.warning(`商品 ${i + 1} 的单价不能为负数`);
+                    if (item.unitPrice === null || item.unitPrice === undefined || item.unitPrice === '' || isNaN(Number(item.unitPrice))) {
+                        ElMessage.warning(`商品 ${i + 1} 的单价不能为空`);
                         return;
                     }
                 }
 
-                // 校验订单金额不能为负数
-                if ((orderForm.receivedAmount || 0) < 0) {
+                // 整单同号：只要有一项单价为负，整单就是退单，所有商品单价都必须为负数
+                const hasNegativePrice = orderItems.value.some(i => Number(i.unitPrice) < 0);
+                const hasNonNegativePrice = orderItems.value.some(i => Number(i.unitPrice) >= 0);
+                if (hasNegativePrice && hasNonNegativePrice) {
+                    ElMessage.warning('退单所有商品应为退货商品');
+                    return;
+                }
+
+                // 退单：本次收款为 0，退单金额不能超过客户当前欠款
+                const receivedInput = round2(orderForm.receivedAmount);
+                if (orderReceivable.value < 0) {
+                    const refundAmount = round2(-orderReceivable.value);
+                    if (receivedInput !== 0) {
+                        ElMessage.warning('退单不需要填写本次收款');
+                        return;
+                    }
+                    if (!isEdit) {
+                        const debt = await fetchCustomerNetDebt(orderForm.customerId);
+                        if (debt !== null) {
+                            if (debt <= 0) {
+                                ElMessage.warning('该客户当前没有欠款，不能开退单');
+                                return;
+                            }
+                            if (refundAmount > debt) {
+                                ElMessage.warning(`退单金额 ${refundAmount.toFixed(2)} 元不能大于客户当前欠款 ${debt.toFixed(2)} 元`);
+                                return;
+                            }
+                        }
+                    }
+                } else if (receivedInput < 0) {
                     ElMessage.warning('本次收款不能为负数');
                     return;
                 }
@@ -4614,9 +5143,10 @@
                         // 编辑模式：更新订单主表 + 删除旧明细 + 保存新明细
                         const orderData = {
                             ...orderForm,
-                            totalAmount: orderTotalAmount.value,
-                            receivableAmount: orderReceivable.value,
-                            currentDebt: orderCurrentDebt.value
+                            receivedAmount: round2(orderForm.receivedAmount),
+                            totalAmount: round2(orderTotalAmount.value),
+                            receivableAmount: round2(orderReceivable.value),
+                            currentDebt: round2(orderCurrentDebt.value)
                         };
 
                         const orderRes = await fetch('/api/order', {
@@ -4652,8 +5182,8 @@
                                 specification: specParts.join(';'),
                                 unit: item.unit,
                                 quantity: item.quantity,
-                                unitPrice: item.unitPrice,
-                                amount: item.amount,
+                                unitPrice: round2(item.unitPrice),
+                                amount: round2(item.amount),
                                 remark: item.remark
                             };
                             await fetch('/api/order/item', {
@@ -4674,9 +5204,10 @@
                         const orderData = {
                             ...orderForm,
                             orderNo,
-                            totalAmount: orderTotalAmount.value,
-                            receivableAmount: orderReceivable.value,
-                            currentDebt: orderCurrentDebt.value
+                            receivedAmount: round2(orderForm.receivedAmount),
+                            totalAmount: round2(orderTotalAmount.value),
+                            receivableAmount: round2(orderReceivable.value),
+                            currentDebt: round2(orderCurrentDebt.value)
                         };
 
                         const orderRes = await fetch('/api/order', {
@@ -4705,8 +5236,8 @@
                                 specification: specParts.join(';'),
                                 unit: item.unit,
                                 quantity: item.quantity,
-                                unitPrice: item.unitPrice,
-                                amount: item.amount,
+                                unitPrice: round2(item.unitPrice),
+                                amount: round2(item.amount),
                                 remark: item.remark
                             };
                             await fetch('/api/order/item', {
@@ -4822,6 +5353,26 @@
                     ElMessage.error('加载欠款记录失败');
                 } finally {
                     debtLoading.value = false;
+                }
+            };
+
+            // 导出当前查询条件下的欠款记录（不分页）
+            const exportingDebts = ref(false);
+            const exportDebts = async () => {
+                if (exportingDebts.value) return;
+                exportingDebts.value = true;
+                try {
+                    const params = ['sortField=' + debtSort.field, 'sortOrder=' + debtSort.order];
+                    if (debtFilter.customerIds.length > 0) params.push('customerId=' + debtFilter.customerIds.join(','));
+                    if (debtFilter.orderNo) params.push('orderNo=' + encodeURIComponent(debtFilter.orderNo));
+                    if (debtFilter.dateStart) params.push('dateStart=' + debtFilter.dateStart);
+                    if (debtFilter.dateEnd) params.push('dateEnd=' + debtFilter.dateEnd);
+                    if (debtFilter.status.length > 0) params.push('status=' + debtFilter.status.join(','));
+                    await downloadExcelFile('/api/order/debts/export?' + params.join('&'), '欠款列表_' + excelFileDate() + '.xlsx');
+                } catch (e) {
+                    ElMessage.error('导出失败');
+                } finally {
+                    exportingDebts.value = false;
                 }
             };
 
@@ -4962,6 +5513,23 @@
                 showRepaymentDialog.value = true;
             };
 
+            // 客户当前未结清欠款净额（接口不可用时返回 null，交给后端校验）
+            const fetchCustomerNetDebt = async (customerId) => {
+                try {
+                    const res = await fetch(`/api/repayment/summary/${customerId}`, { headers: getAuthHeaders() });
+                    const r = await handleResponse(res);
+                    if (r && r.code === 200) return round2(r.data.totalUnsettled || 0);
+                } catch (e) { }
+                return null;
+            };
+
+            // 结清时按客户欠款净额封顶，避免退单抵扣后多还造成累计欠款变负
+            const customerNetDebt = async (customerId, fallback) => {
+                const net = await fetchCustomerNetDebt(customerId);
+                if (net === null) return Number(fallback) || 0;
+                return Math.min(Number(fallback) || 0, Math.max(net, 0));
+            };
+
             // 订单列表结清
             const clearOrderDebt = (order) => {
                 ElMessageBox.confirm(
@@ -4977,12 +5545,17 @@
                             return;
                         }
                         const debt = debtsResult.data.list[0];
+                        const payAmount = await customerNetDebt(debt.customerId, debt.unsettledAmount);
+                        if (payAmount <= 0) {
+                            ElMessage.warning('该客户当前没有未结清欠款');
+                            return;
+                        }
                         const res = await fetch('/api/repayment', {
                             method: 'POST',
                             headers: getAuthHeaders(),
                             body: JSON.stringify({
                                 debtId: debt.id,
-                                amount: parseFloat(debt.unsettledAmount),
+                                amount: payAmount,
                                 paymentMethod: null,
                                 remark: '一键结清'
                             })
@@ -5009,12 +5582,17 @@
                     { confirmButtonText: '是', cancelButtonText: '否', type: 'warning' }
                 ).then(async () => {
                     try {
+                        const payAmount = await customerNetDebt(item.customerId, item.unsettledAmount);
+                        if (payAmount <= 0) {
+                            ElMessage.warning('该客户当前没有未结清欠款');
+                            return;
+                        }
                         const res = await fetch('/api/repayment', {
                             method: 'POST',
                             headers: getAuthHeaders(),
                             body: JSON.stringify({
                                 debtId: item.id,
-                                amount: parseFloat(item.unsettledAmount),
+                                amount: payAmount,
                                 paymentMethod: null,
                                 remark: '一键结清'
                             })
@@ -5160,6 +5738,8 @@
             const amountToChinese = (n) => {
                 const num = parseFloat(n);
                 if (isNaN(num) || num === 0) return '零元整';
+                // 退单金额为负数，用"负"前缀表示
+                if (num < 0) return '负' + amountToChinese(-num);
                 const cnNums = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
                 const cnUnits = ['', '拾', '佰', '仟'];
                 const cnBigUnits = ['', '万', '亿'];
@@ -5307,7 +5887,10 @@
                 loadCustomers, loadMoreCustomers,
                 orderList, orderLoading,
                 orderPageNum, orderPageSize, orderTotal, orderTotalPages,
-                orderFilter, resetOrderFilter, loadOrders, loadMoreOrders,
+                orderFilter, resetOrderFilter, loadOrders, loadMoreOrders, exportOrders, exportingOrders,
+                showExportDialog, exportColumns, exportDraft, exportPanelPos, exportDragging, allExportSelected, someExportSelected,
+                startExportDrag, stopExportDrag, centerExportPanel,
+                exportOrderColumns, exportItemColumns, exportAllKeys, openExportPanel, toggleAllExport, confirmExport,
                 showOrderDialog, orderDialogMode, orderSaving, orderForm, orderItems,
                 showQuickCustomerDialog, quickCustomerForm, quickCustomerSaving, openQuickCustomer, saveQuickCustomer,
                 openOrderDialog, openEditOrderDialog, onOrderCustomerChange, addOrderItem, removeOrderItem,
@@ -5324,18 +5907,18 @@
                 countProductsInGroup, getSizeFromSpec,
                 paymentMethodOptions, statusOptions,
                 topbarTitle,
-                debtList, debtLoading, loadDebts, loadMoreDebts, formatDateTime, totalValidDebt, totalClearedDebt, debtCountExVoided,
+                debtList, debtLoading, loadDebts, loadMoreDebts, exportDebts, exportingDebts, formatDateTime, totalValidDebt, totalClearedDebt, debtCountExVoided,
                 debtFilter, showDebtCustomerPanel, debtCustomerSearchText, debtCustomerFilteredList,
                 resetDebtFilter, toggleDebtFilter, toggleDebtCustomerFilter, toggleDebtCustomerPanel,
                 debtStatusOptions, toggleDebtStatusFilter, showDebtStatusPanel,
                 debtPageNum, debtPageSize, debtTotal, debtTotalPages,
-                printOrder, printTotalQty, printTotalAmount, amountToChinese,
+                printOrder, printTotalQty, printTotalAmount, amountToChinese, debtStatusText, debtStatusClass,
                 repaymentList, repaymentLoading, showRepaymentDialog, repaymentSaving, repaymentForm,
                 currentRepayDebt, customerDebtSummaries,
                 loadRepayments, loadMoreRepayments, loadCustomerDebtSummaries, openRepaymentDialog, quickRepay,
                 openDebtRepay, clearOrderDebt, clearDebt, submitRepayment,
                 repaymentPageNum, repaymentPageSize, repaymentTotal, repaymentTotalPages,
-                isMobile,
+                isMobile, sidebarCollapsed, toggleSidebar,
                 showOrderFilterSheet, showDebtFilterSheet, clearDebtCustomerSearch,
                 applyDebtFilterSheet, unsettledDebtCount
             };
