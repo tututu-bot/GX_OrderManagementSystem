@@ -251,7 +251,19 @@ CREATE TABLE IF NOT EXISTS sale_order (
 
     -- 更新时间
     -- 作用: 记录订单最后修改的时间
-    update_time         DATETIME DEFAULT (datetime('now', '+8 hours'))
+    update_time         DATETIME DEFAULT (datetime('now', '+8 hours')),
+
+    -- 订单类型
+    -- 作用: 区分正常销售订单和退单
+    -- 取值: 订单(默认) / 退单
+    -- 说明: 单价为负数（整单金额为负）的订单即退单
+    order_type          VARCHAR(20) DEFAULT '订单',
+
+    -- 预留字段
+    -- 作用: 方便以后系统扩展时不用重新设计数据表
+    reserve1            VARCHAR(200),
+    reserve2            VARCHAR(200),
+    reserve3            VARCHAR(200)
 );
 CREATE INDEX IF NOT EXISTS idx_order_no ON sale_order(order_no);
 CREATE INDEX IF NOT EXISTS idx_user_id ON sale_order(user_id);

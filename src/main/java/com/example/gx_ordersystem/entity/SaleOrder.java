@@ -155,4 +155,30 @@ public class SaleOrder {
      * 数据库字段: update_time， DATETIME
      */
     private LocalDateTime updateTime;
+
+    /**
+     * 订单类型
+     * 数据库字段: order_type， VARCHAR(20)，DEFAULT '订单'
+     * 取值: 订单 / 退单
+     * 说明: 单价为负数（整单金额为负）的订单即退单
+     */
+    private String orderType;
+
+    /**
+     * 预留字段1，方便以后系统扩展
+     * 数据库字段: reserve1， VARCHAR(200)
+     */
+    private String reserve1;
+
+    /**
+     * 预留字段2，方便以后系统扩展
+     * 数据库字段: reserve2， VARCHAR(200)
+     */
+    private String reserve2;
+
+    /**
+     * 预留字段3，方便以后系统扩展
+     * 数据库字段: reserve3， VARCHAR(200)
+     */
+    private String reserve3;
 }

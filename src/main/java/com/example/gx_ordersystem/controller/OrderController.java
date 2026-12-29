@@ -162,8 +162,13 @@ public class OrderController {
     }
 
     /**
-     * 退单直接抵扣客户欠款：按欠款产生先后逐笔核销，不生成欠款记录
-     * 核销明细写入 debt_repayment，作废/修改退单时可原样回退
+     * 退单抵扣：把退单金额对应到该客户「进行中」的订单上做还款核销（不是只冲减客户总欠款）
+     *
+     * 抵扣顺序:
+     * 1) 按退单里每个商品的编号，从时间最早的进行中订单开始，抵扣该订单里同一商品编号的金额；
+     * 2) 所有进行中订单的该商品都抵完后还有剩余，则按时间最早的订单剩余欠款金额继续抵扣；
+     * 3) 直到退单金额抵扣完成。
+     * 每笔抵扣同时更新对应订单的已收款/本次欠款/状态，核销明细写入 debt_repayment，作废/修改退单时可原样回退
      */
     private void applyRefundOffset(SaleOrder order, BigDecimal refundAmount) {
         if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -171,6 +176,69 @@ public class OrderController {
         }
         // 同一张单只保留一份抵扣记录
         cancelRefundOffset(order.getUserId(), order.getOrderNo());
+
+        // 1. 退单里的商品及金额（按商品编号汇总，退单金额为负，取绝对值）
+        Map<String, BigDecimal> refundByProduct = new java.util.LinkedHashMap<>();
+        for (SaleOrderItem item : saleOrderItemService.lambdaQuery()
+                .eq(SaleOrderItem::getOrderId, order.getId()).list()) {
+            String code = item.getProductCode() != null ? item.getProductCode().trim() : "";
+            BigDecimal amount = item.getAmount() != null ? item.getAmount() : BigDecimal.ZERO;
+            if (amount.compareTo(BigDecimal.ZERO) < 0) {
+                amount = amount.negate();
+            }
+            if (amount.compareTo(BigDecimal.ZERO) > 0) {
+                refundByProduct.merge(code, amount, BigDecimal::add);
+            }
+        }
+
+        // 2. 客户仍在进行中的订单欠款（按欠款产生时间从早到晚）
+        List<DebtRecord> activeDebts = new ArrayList<>();
+        Map<Long, SaleOrder> orderMap = new HashMap<>();
+        for (DebtRecord debt : debtRecordService.lambdaQuery()
+                .eq(DebtRecord::getUserId, order.getUserId())
+                .eq(DebtRecord::getCustomerId, order.getCustomerId())
+                .in(DebtRecord::getStatus, Arrays.asList("UNSETTLED", "PARTIAL"))
+                .orderByAsc(DebtRecord::getCreateTime)
+                .list()) {
+            if (debt.getOrderId() == null) {
+                continue;
+            }
+            SaleOrder target = orderMap.get(debt.getOrderId());
+            if (target == null) {
+                target = saleOrderService.getById(debt.getOrderId());
+                if (target == null) {
+                    continue;
+                }
+                orderMap.put(target.getId(), target);
+            }
+            if (!"进行中".equals(target.getStatus())) {
+                continue;
+            }
+            BigDecimal settled = debt.getSettledAmount() != null ? debt.getSettledAmount() : BigDecimal.ZERO;
+            if (debt.getAmount().subtract(settled).compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            activeDebts.add(debt);
+        }
+
+        // 3. 目标订单里每个商品编号对应的金额
+        Map<Long, Map<String, BigDecimal>> orderProductAmount = new HashMap<>();
+        for (DebtRecord debt : activeDebts) {
+            Long orderId = debt.getOrderId();
+            if (orderProductAmount.containsKey(orderId)) {
+                continue;
+            }
+            Map<String, BigDecimal> productMap = new HashMap<>();
+            for (SaleOrderItem item : saleOrderItemService.lambdaQuery()
+                    .eq(SaleOrderItem::getOrderId, orderId).list()) {
+                String code = item.getProductCode() != null ? item.getProductCode().trim() : "";
+                BigDecimal amount = item.getAmount() != null ? item.getAmount() : BigDecimal.ZERO;
+                if (amount.compareTo(BigDecimal.ZERO) > 0) {
+                    productMap.merge(code, amount, BigDecimal::add);
+                }
+            }
+            orderProductAmount.put(orderId, productMap);
+        }
 
         RepaymentRecord offset = new RepaymentRecord();
         offset.setUserId(order.getUserId());
@@ -182,23 +250,70 @@ public class OrderController {
         offset.setCreateTime(LocalDateTime.now());
         repaymentRecordService.save(offset);
 
-        BigDecimal remaining = refundAmount;
-        List<DebtRecord> debts = debtRecordService.lambdaQuery()
-                .eq(DebtRecord::getUserId, order.getUserId())
-                .eq(DebtRecord::getCustomerId, order.getCustomerId())
-                .in(DebtRecord::getStatus, Arrays.asList("UNSETTLED", "PARTIAL"))
-                .orderByAsc(DebtRecord::getCreateTime)
-                .list();
-        for (DebtRecord debt : debts) {
-            if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
-                break;
-            }
+        // 每个目标订单还剩多少可抵扣
+        Map<Long, BigDecimal> orderRemaining = new HashMap<>();
+        for (DebtRecord debt : activeDebts) {
             BigDecimal settled = debt.getSettledAmount() != null ? debt.getSettledAmount() : BigDecimal.ZERO;
-            BigDecimal unsettled = debt.getAmount().subtract(settled);
-            if (unsettled.compareTo(BigDecimal.ZERO) <= 0) {
+            orderRemaining.put(debt.getOrderId(), debt.getAmount().subtract(settled));
+        }
+        Map<Long, BigDecimal> allocation = new java.util.LinkedHashMap<>();
+
+        // 4. 第一轮：按相同商品编号抵扣（订单时间从早到晚）
+        BigDecimal remainingAfterProduct = BigDecimal.ZERO;
+        for (Map.Entry<String, BigDecimal> entry : refundByProduct.entrySet()) {
+            String code = entry.getKey();
+            BigDecimal rem = entry.getValue();
+            if (code.isEmpty()) {
+                remainingAfterProduct = remainingAfterProduct.add(rem);
                 continue;
             }
-            BigDecimal take = unsettled.min(remaining);
+            for (DebtRecord debt : activeDebts) {
+                if (rem.compareTo(BigDecimal.ZERO) <= 0) {
+                    break;
+                }
+                BigDecimal available = orderRemaining.getOrDefault(debt.getOrderId(), BigDecimal.ZERO);
+                BigDecimal lineAmount = orderProductAmount
+                        .getOrDefault(debt.getOrderId(), Map.of())
+                        .getOrDefault(code, BigDecimal.ZERO);
+                if (available.compareTo(BigDecimal.ZERO) <= 0 || lineAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+                BigDecimal take = available.min(lineAmount).min(rem);
+                if (take.compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+                allocation.merge(debt.getId(), take, BigDecimal::add);
+                orderRemaining.put(debt.getOrderId(), available.subtract(take));
+                rem = rem.subtract(take);
+            }
+            remainingAfterProduct = remainingAfterProduct.add(rem);
+        }
+
+        // 5. 第二轮：商品都抵完还有剩余，按最早订单的剩余欠款金额继续抵扣
+        for (DebtRecord debt : activeDebts) {
+            if (remainingAfterProduct.compareTo(BigDecimal.ZERO) <= 0) {
+                break;
+            }
+            BigDecimal available = orderRemaining.getOrDefault(debt.getOrderId(), BigDecimal.ZERO);
+            if (available.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            BigDecimal take = available.min(remainingAfterProduct);
+            if (take.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            allocation.merge(debt.getId(), take, BigDecimal::add);
+            orderRemaining.put(debt.getOrderId(), available.subtract(take));
+            remainingAfterProduct = remainingAfterProduct.subtract(take);
+        }
+
+        // 6. 写入核销明细、欠款记录，同时把对应订单的欠款结算掉（与还款操作一致）
+        for (DebtRecord debt : activeDebts) {
+            BigDecimal take = allocation.get(debt.getId());
+            if (take == null || take.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            BigDecimal settled = debt.getSettledAmount() != null ? debt.getSettledAmount() : BigDecimal.ZERO;
             BigDecimal newSettled = settled.add(take);
             debt.setSettledAmount(newSettled);
             debt.setStatus(newSettled.compareTo(debt.getAmount()) >= 0 ? "SETTLED" : "PARTIAL");
@@ -211,9 +326,32 @@ public class OrderController {
             link.setCreateTime(LocalDateTime.now());
             debtRepaymentService.save(link);
 
-            remaining = remaining.subtract(take);
+            settleTargetOrder(debt, take);
         }
         syncUserCustomerDebt(order.getUserId(), order.getCustomerId());
+    }
+
+    /**
+     * 退单抵扣落到具体订单：同步该订单的已收款、本次欠款、状态（与还款操作一致）
+     */
+    private void settleTargetOrder(DebtRecord debt, BigDecimal amount) {
+        if (debt.getOrderId() == null) {
+            return;
+        }
+        SaleOrder target = saleOrderService.getById(debt.getOrderId());
+        if (target == null) {
+            return;
+        }
+        BigDecimal received = target.getReceivedAmount() != null ? target.getReceivedAmount() : BigDecimal.ZERO;
+        BigDecimal receivable = target.getReceivableAmount() != null ? target.getReceivableAmount() : BigDecimal.ZERO;
+        received = received.add(amount);
+        target.setReceivedAmount(received);
+        target.setCurrentDebt(receivable.subtract(received));
+        if (target.getCurrentDebt().compareTo(BigDecimal.ZERO) <= 0 && "进行中".equals(target.getStatus())) {
+            target.setStatus("已完成");
+        }
+        target.setUpdateTime(LocalDateTime.now());
+        saleOrderService.updateById(target);
     }
 
     /**
@@ -247,6 +385,23 @@ public class OrderController {
                     debt.setStatus("PARTIAL");
                 }
                 debtRecordService.updateById(debt);
+                // 回退目标订单的已收款/本次欠款/状态
+                if (debt.getOrderId() != null) {
+                    SaleOrder target = saleOrderService.getById(debt.getOrderId());
+                    if (target != null) {
+                        BigDecimal received = target.getReceivedAmount() != null ? target.getReceivedAmount() : BigDecimal.ZERO;
+                        BigDecimal newReceived = received.subtract(link.getAmount()).max(BigDecimal.ZERO);
+                        BigDecimal receivable = target.getReceivableAmount() != null ? target.getReceivableAmount() : BigDecimal.ZERO;
+                        target.setReceivedAmount(newReceived);
+                        target.setCurrentDebt(receivable.subtract(newReceived));
+                        if ("已完成".equals(target.getStatus())
+                                && target.getCurrentDebt().compareTo(BigDecimal.ZERO) > 0) {
+                            target.setStatus("进行中");
+                        }
+                        target.setUpdateTime(LocalDateTime.now());
+                        saleOrderService.updateById(target);
+                    }
+                }
             }
             debtRepaymentService.removeById(link.getId());
         }
@@ -311,8 +466,9 @@ public class OrderController {
             return Result.error(refundError);
         }
 
-        // 单价填负数即为退单，单据备注标记为退单
+        // 单价填负数即为退单：订单类型标记为退单，单据备注也标记为退单
         boolean isRefund = receivableAmount.compareTo(BigDecimal.ZERO) < 0;
+        order.setOrderType(isRefund ? "退单" : "订单");
         if (isRefund) {
             order.setRemark(markRefundRemark(order.getRemark()));
         }
@@ -405,8 +561,9 @@ public class OrderController {
             return Result.error(refundError);
         }
 
-        // 单价填负数即为退单，单据备注标记为退单
+        // 单价填负数即为退单：订单类型标记为退单，单据备注也标记为退单
         boolean isRefund = receivableAmount.compareTo(BigDecimal.ZERO) < 0;
+        order.setOrderType(isRefund ? "退单" : "订单");
         if (isRefund) {
             order.setRemark(markRefundRemark(order.getRemark()));
         }
@@ -528,6 +685,7 @@ public class OrderController {
             @RequestParam(required = false) String customerName,
             @RequestParam(required = false) String paymentMethod,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String orderType,
             @RequestParam(required = false) String orderDateStart,
             @RequestParam(required = false) String orderDateEnd,
             @RequestParam(defaultValue = "createTime") String sortField,
@@ -535,7 +693,7 @@ public class OrderController {
             HttpServletRequest request) {
 
         Long userId = getCurrentUserId(request);
-        LambdaQueryWrapper<SaleOrder> wrapper = buildOrderQuery(userId, customerName, paymentMethod, status,
+        LambdaQueryWrapper<SaleOrder> wrapper = buildOrderQuery(userId, customerName, paymentMethod, status, orderType,
                 orderDateStart, orderDateEnd, sortField, sortOrder);
         if (wrapper == null) {
             // 客户名称筛选没有匹配的客户，返回空结果
@@ -577,6 +735,7 @@ public class OrderController {
         EXPORT_COLUMNS.put("receivedAmount", "已收款");
         EXPORT_COLUMNS.put("currentDebt", "本单欠款");
         EXPORT_COLUMNS.put("paymentMethod", "收款方式");
+        EXPORT_COLUMNS.put("orderType", "订单类型");
         EXPORT_COLUMNS.put("status", "状态");
         EXPORT_COLUMNS.put("remark", "备注");
         EXPORT_COLUMNS.put("createTime", "创建时间");
@@ -592,11 +751,11 @@ public class OrderController {
             Map.entry("color", 8), Map.entry("size", 14), Map.entry("yard", 8), Map.entry("unit", 8),
             Map.entry("quantity", 10), Map.entry("unitPrice", 10), Map.entry("amount", 12),
             Map.entry("totalAmount", 13), Map.entry("receivedAmount", 11), Map.entry("currentDebt", 12),
-            Map.entry("paymentMethod", 10), Map.entry("status", 10), Map.entry("remark", 24),
+            Map.entry("paymentMethod", 10), Map.entry("orderType", 10), Map.entry("status", 10), Map.entry("remark", 24),
             Map.entry("createTime", 20));
 
     private static final java.util.Set<String> EXPORT_CENTER_COLUMNS = java.util.Set.of(
-            "salesPerson", "orderDate", "deliveryDate", "unit", "paymentMethod", "status", "createTime");
+            "salesPerson", "orderDate", "deliveryDate", "unit", "paymentMethod", "orderType", "status", "createTime");
 
     private static final java.util.Set<String> EXPORT_RIGHT_COLUMNS = java.util.Set.of(
             "quantity", "unitPrice", "amount", "totalAmount", "receivedAmount", "currentDebt");
@@ -612,6 +771,7 @@ public class OrderController {
             @RequestParam(required = false) String customerName,
             @RequestParam(required = false) String paymentMethod,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String orderType,
             @RequestParam(required = false) String orderDateStart,
             @RequestParam(required = false) String orderDateEnd,
             @RequestParam(defaultValue = "createTime") String sortField,
@@ -621,7 +781,7 @@ public class OrderController {
             HttpServletResponse response) throws IOException {
 
         Long userId = getCurrentUserId(request);
-        LambdaQueryWrapper<SaleOrder> wrapper = buildOrderQuery(userId, customerName, paymentMethod, status,
+        LambdaQueryWrapper<SaleOrder> wrapper = buildOrderQuery(userId, customerName, paymentMethod, status, orderType,
                 orderDateStart, orderDateEnd, sortField, sortOrder);
         List<SaleOrder> orders = wrapper == null ? List.of() : saleOrderService.list(wrapper);
 
@@ -756,6 +916,7 @@ public class OrderController {
             case "receivedAmount": return order.getReceivedAmount();
             case "currentDebt": return order.getCurrentDebt();
             case "paymentMethod": return order.getPaymentMethod();
+            case "orderType": return order.getOrderType();
             case "status": return order.getStatus();
             case "remark": return order.getRemark();
             case "createTime":
@@ -788,7 +949,7 @@ public class OrderController {
      * @return 查询条件；客户名称筛选不到任何客户时返回 null（结果为空）
      */
     private LambdaQueryWrapper<SaleOrder> buildOrderQuery(Long userId, String customerName, String paymentMethod,
-                                                          String status, String orderDateStart, String orderDateEnd,
+                                                          String status, String orderType, String orderDateStart, String orderDateEnd,
                                                           String sortField, String sortOrder) {
         LambdaQueryWrapper<SaleOrder> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(SaleOrder::getUserId, userId);
@@ -823,6 +984,17 @@ public class OrderController {
                     .collect(Collectors.toList());
             if (!statusList.isEmpty()) {
                 wrapper.in(SaleOrder::getStatus, statusList);
+            }
+        }
+
+        // 订单类型多选：订单 / 退单
+        if (orderType != null && !orderType.isEmpty()) {
+            List<String> orderTypeList = Arrays.stream(orderType.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toList());
+            if (!orderTypeList.isEmpty()) {
+                wrapper.in(SaleOrder::getOrderType, orderTypeList);
             }
         }
 
@@ -924,44 +1096,38 @@ public class OrderController {
 
     @PostMapping("/item")
     public Result<Boolean> saveItem(@RequestBody SaleOrderItem item) {
-        String priceError = checkItemPriceSign(item);
-        if (priceError != null) {
-            return Result.error(priceError);
+        boolean saved = saleOrderItemService.save(item);
+        if (saved) {
+            reapplyRefundOffsetIfNeeded(item.getOrderId());
         }
-        return Result.success(saleOrderItemService.save(item));
+        return Result.success(saved);
     }
 
     @PostMapping("/item/batch")
     public Result<Boolean> saveItemsBatch(@RequestBody List<SaleOrderItem> items) {
-        for (SaleOrderItem item : items) {
-            String priceError = checkItemPriceSign(item);
-            if (priceError != null) {
-                return Result.error(priceError);
+        boolean saved = saleOrderItemService.saveBatch(items);
+        if (saved) {
+            for (SaleOrderItem item : items) {
+                reapplyRefundOffsetIfNeeded(item.getOrderId());
             }
         }
-        return Result.success(saleOrderItemService.saveBatch(items));
+        return Result.success(saved);
     }
 
     /**
-     * 明细单价符号校验：整单同号
-     * 订单金额为负 = 退单，明细单价必须为负数；正常订单明细单价不能为负数
+     * 退单的明细是下单后逐条保存的，明细变化后按最新明细重新计算一次抵扣
+     * （非退单/欠款非负时不做任何处理）
      */
-    private String checkItemPriceSign(SaleOrderItem item) {
-        if (item.getOrderId() == null || item.getUnitPrice() == null) {
-            return null;
+    private void reapplyRefundOffsetIfNeeded(Long orderId) {
+        if (orderId == null) {
+            return;
         }
-        SaleOrder order = saleOrderService.getById(item.getOrderId());
-        if (order == null || order.getTotalAmount() == null) {
-            return null;
+        SaleOrder order = saleOrderService.getById(orderId);
+        if (order == null || order.getCurrentDebt() == null
+                || order.getCurrentDebt().compareTo(BigDecimal.ZERO) >= 0) {
+            return;
         }
-        boolean isRefund = order.getTotalAmount().compareTo(BigDecimal.ZERO) < 0;
-        if (isRefund && item.getUnitPrice().compareTo(BigDecimal.ZERO) >= 0) {
-            return "退单所有商品应为退货商品";
-        }
-        if (!isRefund && item.getUnitPrice().compareTo(BigDecimal.ZERO) < 0) {
-            return "正常订单的单价不能为负数";
-        }
-        return null;
+        applyRefundOffset(order, order.getCurrentDebt().negate());
     }
 
     /** 退单备注统一加上"退单"标记（不覆盖用户自己填的备注） */
@@ -975,7 +1141,13 @@ public class OrderController {
 
     @DeleteMapping("/item/{id}")
     public Result<Boolean> deleteItem(@PathVariable Long id) {
-        return Result.success(saleOrderItemService.removeById(id));
+        SaleOrderItem item = saleOrderItemService.getById(id);
+        Long orderId = item != null ? item.getOrderId() : null;
+        boolean removed = saleOrderItemService.removeById(id);
+        if (removed) {
+            reapplyRefundOffsetIfNeeded(orderId);
+        }
+        return Result.success(removed);
     }
 
     @GetMapping("/item/{orderId}")

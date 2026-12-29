@@ -1241,9 +1241,10 @@
         .print-summary {
             display: flex;
             justify-content: space-between;
-            flex-wrap: nowrap;
+            flex-wrap: wrap;
+            gap: 6px 20px;
             padding: 10px 0;
-            font-size: 17px;
+            font-size: 16px;
             font-weight: bold;
             margin-bottom: 8px;
         }
@@ -2039,6 +2040,15 @@
                             </div>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:4px;">
+                            <label style="font-size:12px;color:#666;">订单类型</label>
+                            <div class="filter-tag-group">
+                                <label class="filter-tag-option" :class="{ checked: orderFilter.orderTypes.includes(opt) }" v-for="opt in orderTypeOptions" :key="opt">
+                                    <input type="checkbox" :value="opt" v-model="orderFilter.orderTypes">
+                                    <span>{{ opt }}</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:4px;">
                             <label style="font-size:12px;color:#666;">状态</label>
                             <div class="filter-tag-group">
                                 <label class="filter-tag-option" :class="{ checked: orderFilter.statusList.includes(opt) }" v-for="opt in statusOptions" :key="opt">
@@ -2070,7 +2080,7 @@
                             style="height:40px;padding:0 14px;flex-shrink:0;font-family:inherit;">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="9" y1="14" x2="15" y2="14"></line><line x1="9" y1="10" x2="15" y2="10"></line></svg>
                             筛选
-                            <span v-if="orderFilter.customerName || orderFilter.paymentMethods.length || orderFilter.statusList.length || orderFilter.orderDateStart || orderFilter.orderDateEnd" class="count">{{ (orderFilter.customerName ? 1 : 0) + (orderFilter.paymentMethods.length > 0 ? 1 : 0) + (orderFilter.statusList.length > 0 ? 1 : 0) + (orderFilter.orderDateStart || orderFilter.orderDateEnd ? 1 : 0) }}</span>
+                            <span v-if="orderFilter.customerName || orderFilter.paymentMethods.length || orderFilter.orderTypes.length || orderFilter.statusList.length || orderFilter.orderDateStart || orderFilter.orderDateEnd" class="count">{{ (orderFilter.customerName ? 1 : 0) + (orderFilter.paymentMethods.length > 0 ? 1 : 0) + (orderFilter.orderTypes.length > 0 ? 1 : 0) + (orderFilter.statusList.length > 0 ? 1 : 0) + (orderFilter.orderDateStart || orderFilter.orderDateEnd ? 1 : 0) }}</span>
                         </button>
                     </div>
 
@@ -2093,6 +2103,15 @@
                                     <div class="filter-tag-group">
                                         <label class="filter-tag-option" :class="{ checked: orderFilter.paymentMethods.includes(opt) }" v-for="opt in paymentMethodOptions" :key="opt">
                                             <input type="checkbox" :value="opt" v-model="orderFilter.paymentMethods"><span>{{ opt }}</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <!-- 订单类型 -->
+                                <div class="form-row">
+                                    <label>订单类型</label>
+                                    <div class="filter-tag-group">
+                                        <label class="filter-tag-option" :class="{ checked: orderFilter.orderTypes.includes(opt) }" v-for="opt in orderTypeOptions" :key="opt">
+                                            <input type="checkbox" :value="opt" v-model="orderFilter.orderTypes"><span>{{ opt }}</span>
                                         </label>
                                     </div>
                                 </div>
@@ -2134,6 +2153,7 @@
                         <thead>
                             <tr>
                                 <th>单据编号</th>
+                                <th>订单类型</th>
                                 <th>客户</th>
                                 <th>销售人员</th>
                                 <th class="sort-header" @click="toggleSort(orderSort, 'orderDate', loadOrders)">
@@ -2149,15 +2169,17 @@
                         </thead>
                         <tbody>
                             <tr v-if="orderLoading">
-                                <td colspan="10" style="text-align:center;color:#9CA3AF;padding:40px;">加载中...</td>
+                                <td colspan="11" style="text-align:center;color:#9CA3AF;padding:40px;">加载中...</td>
                             </tr>
                             <tr v-else-if="orderList.length === 0">
-                                <td colspan="10" style="text-align:center;color:#9CA3AF;padding:40px;">暂无订单数据</td>
+                                <td colspan="11" style="text-align:center;color:#9CA3AF;padding:40px;">暂无订单数据</td>
                             </tr>
                             <tr v-for="item in orderList" :key="item.id">
+                                <td>{{ item.orderNo }}</td>
                                 <td>
-                                    {{ item.orderNo }}
-                                    <span v-if="item.totalAmount < 0" class="tag tag-warning" style="margin-left:4px;">退单</span>
+                                    <span class="tag" :class="item.orderType === '退单' ? 'tag-warning' : 'tag-success'">
+                                        {{ item.orderType || '订单' }}
+                                    </span>
                                 </td>
                                 <td>{{ getCustomerName(item.customerId) }}</td>
                                 <td>{{ item.salesPerson || '-' }}</td>
@@ -2219,15 +2241,16 @@
                             <div class="data-card" v-for="item in orderList" :key="item.id" @click="viewOrderDetail(item.id)">
                                 <div class="data-card-header">
                                     <div>
-                                        <div class="data-card-title">
-                                            {{ item.orderNo }}
-                                            <span v-if="item.totalAmount < 0" class="tag tag-warning" style="margin-left:4px;">退单</span>
-                                        </div>
+                                        <div class="data-card-title">{{ item.orderNo }}</div>
                                         <div class="data-card-subtitle">{{ getCustomerName(item.customerId) }} · {{ item.orderDate }}</div>
                                     </div>
                                     <span class="tag" :class="getStatusClass(item.status)">{{ getStatusText(item.status) }}</span>
                                 </div>
                                 <div class="data-card-body">
+                                    <div class="data-card-row">
+                                        <span class="data-card-label">订单类型</span>
+                                        <span class="data-card-value" :style="{color: item.orderType === '退单' ? '#D97706' : '#16A34A'}">{{ item.orderType || '订单' }}</span>
+                                    </div>
                                     <div class="data-card-row">
                                         <span class="data-card-label">应收 / 已收</span>
                                         <span class="data-card-value">{{ item.receivableAmount }} / {{ item.receivedAmount }} 元</span>
@@ -3296,7 +3319,7 @@
         <div class="modal-card order-modal-card">
             <div class="modal-handle mobile-only"></div>
             <div class="modal-header">
-                <h3>订单详情<span v-if="(orderDetail.order?.totalAmount || 0) < 0" class="tag tag-warning" style="margin-left:8px;font-size:12px;">退单</span></h3>
+                <h3>订单详情<span v-if="orderDetail.order?.orderType === '退单'" class="tag tag-warning" style="margin-left:8px;font-size:12px;">退单</span></h3>
                 <button class="modal-close" @click="showOrderDetailDialog = false">&times;</button>
             </div>
             <div class="modal-body">
@@ -3433,7 +3456,7 @@
                     <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
             </button>
-            <span style="font-size:16px;font-weight:600;">订单详情<span v-if="(orderDetail.order?.totalAmount || 0) < 0" class="tag tag-warning" style="margin-left:6px;font-size:11px;">退单</span></span>
+            <span style="font-size:16px;font-weight:600;">订单详情<span v-if="orderDetail.order?.orderType === '退单'" class="tag tag-warning" style="margin-left:6px;font-size:11px;">退单</span></span>
             <button v-if="orderDetail.order?.status !== '已作废'" class="btn btn-xs btn-primary" @click="printOrder" style="margin-left:auto;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
                     <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -3585,7 +3608,7 @@
     <div v-show="showOrderDetailDialog" id="print-area" style="display:none;">
         <div class="print-ticket">
             <div class="print-banner">
-                <div class="print-title">管兴松紧带 {{ (orderDetail.order?.totalAmount || 0) < 0 ? '退货单' : '销售订单' }}</div>
+                <div class="print-title">管兴松紧带 {{ orderDetail.order?.orderType === '退单' ? '退货单' : '销售订单' }}</div>
                 <div class="print-user-info">
                     <div class="print-user-row">地址：{{ currentUser.address || '' }}</div>
                     <div class="print-user-row">主营产品：{{ currentUser.coreProduct || '' }}</div>
@@ -3639,10 +3662,10 @@
                 </tfoot>
             </table>
             <div class="print-summary">
-                <span>本单金额：{{ orderDetail.order?.totalAmount?.toFixed ? orderDetail.order.totalAmount.toFixed(2) : (orderDetail.order?.totalAmount || 0) }}</span>
-                <span>已收款：{{ orderDetail.order?.receivedAmount?.toFixed ? orderDetail.order.receivedAmount.toFixed(2) : (orderDetail.order?.receivedAmount || 0) }}</span>
-                <span>本单欠款：{{ orderDetail.order?.currentDebt?.toFixed ? orderDetail.order.currentDebt.toFixed(2) : (orderDetail.order?.currentDebt || 0) }}</span>
-                <span>累计欠款：{{ orderDetail.customerTotalDebt?.toFixed ? orderDetail.customerTotalDebt.toFixed(2) : (orderDetail.customerTotalDebt || 0) }}</span>
+                <span>上期欠款：{{ formatMoney(orderPrevDebt) }}</span>
+                <span>本单货款：{{ formatMoney(orderDetail.order?.totalAmount) }}</span>
+<!--                <span>本单欠款：{{ formatMoney(orderDetail.order?.currentDebt) }}</span>-->
+                <span>累计欠款：{{ formatMoney(orderDetail.customerTotalDebt) }}</span>
             </div>
             <div class="print-remark">备注：{{ orderDetail.order?.remark || '' }}</div>
             <div class="print-sign">
@@ -3752,12 +3775,14 @@
             const orderFilter = reactive({
                 customerName: '',
                 paymentMethods: [],
+                orderTypes: ['订单'],
                 statusList: ['进行中'],
                 orderDateStart: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
                 orderDateEnd: new Date().toISOString().split('T')[0]
             });
 
             const paymentMethodOptions = ['现结', '赊账'];
+            const orderTypeOptions = ['订单', '退单'];
             const statusOptions = ['进行中', '已完成', '已作废'];
 
             /* ========== 新增/编辑订单数据 ========== */
@@ -4670,6 +4695,7 @@
                     let url = `/api/order/page?pageNum=${orderPageNum.value}&pageSize=${orderPageSize.value}`;
                     if (orderFilter.customerName) url += `&customerName=${encodeURIComponent(orderFilter.customerName)}`;
                     if (orderFilter.paymentMethods.length > 0) url += `&paymentMethod=${orderFilter.paymentMethods.join(',')}`;
+                    if (orderFilter.orderTypes.length > 0) url += `&orderType=${orderFilter.orderTypes.join(',')}`;
                     if (orderFilter.statusList.length > 0) url += `&status=${orderFilter.statusList.join(',')}`;
                     if (orderFilter.orderDateStart) url += `&orderDateStart=${orderFilter.orderDateStart}`;
                     if (orderFilter.orderDateEnd) url += `&orderDateEnd=${orderFilter.orderDateEnd}`;
@@ -4696,6 +4722,7 @@
             const resetOrderFilter = () => {
                 orderFilter.customerName = '';
                 orderFilter.paymentMethods = [];
+                orderFilter.orderTypes = ['订单'];
                 orderFilter.statusList = ['进行中'];
                 orderFilter.orderDateStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
                 orderFilter.orderDateEnd = new Date().toISOString().split('T')[0];
@@ -4714,6 +4741,7 @@
                 { key: 'receivedAmount', label: '已收款' },
                 { key: 'currentDebt', label: '本单欠款' },
                 { key: 'paymentMethod', label: '收款方式' },
+                { key: 'orderType', label: '订单类型' },
                 { key: 'status', label: '状态' },
                 { key: 'remark', label: '备注' },
                 { key: 'createTime', label: '创建时间' }
@@ -4843,6 +4871,7 @@
                     params.push('columns=' + exportColumns.value.join(','));
                     if (orderFilter.customerName) params.push('customerName=' + encodeURIComponent(orderFilter.customerName));
                     if (orderFilter.paymentMethods.length > 0) params.push('paymentMethod=' + orderFilter.paymentMethods.join(','));
+                    if (orderFilter.orderTypes.length > 0) params.push('orderType=' + orderFilter.orderTypes.join(','));
                     if (orderFilter.statusList.length > 0) params.push('status=' + orderFilter.statusList.join(','));
                     if (orderFilter.orderDateStart) params.push('orderDateStart=' + orderFilter.orderDateStart);
                     if (orderFilter.orderDateEnd) params.push('orderDateEnd=' + orderFilter.orderDateEnd);
@@ -5102,19 +5131,19 @@
                     }
                 }
 
-                // 整单同号：只要有一项单价为负，整单就是退单，所有商品单价都必须为负数
-                const hasNegativePrice = orderItems.value.some(i => Number(i.unitPrice) < 0);
-                const hasNonNegativePrice = orderItems.value.some(i => Number(i.unitPrice) >= 0);
-                if (hasNegativePrice && hasNonNegativePrice) {
-                    ElMessage.warning('退单所有商品应为退货商品');
+                // 拆单：单价为负的是退货商品（生成退单），其余是订货商品（生成订单）
+                const refundItems = orderItems.value.filter(i => Number(i.unitPrice) < 0);
+                const normalItems = orderItems.value.filter(i => Number(i.unitPrice) >= 0);
+                const refundAmount = round2(refundItems.reduce((sum, i) => sum - (Number(i.amount) || 0), 0));
+                const normalAmount = round2(normalItems.reduce((sum, i) => sum + (Number(i.amount) || 0), 0));
+                const receivedInput = round2(orderForm.receivedAmount);
+
+                if (receivedInput < 0) {
+                    ElMessage.warning('本次收款不能为负数');
                     return;
                 }
-
-                // 退单：本次收款为 0，退单金额不能超过客户当前欠款
-                const receivedInput = round2(orderForm.receivedAmount);
-                if (orderReceivable.value < 0) {
-                    const refundAmount = round2(-orderReceivable.value);
-                    if (receivedInput !== 0) {
+                if (refundItems.length > 0) {
+                    if (normalItems.length === 0 && receivedInput !== 0) {
                         ElMessage.warning('退单不需要填写本次收款');
                         return;
                     }
@@ -5131,8 +5160,9 @@
                             }
                         }
                     }
-                } else if (receivedInput < 0) {
-                    ElMessage.warning('本次收款不能为负数');
+                }
+                if (normalItems.length > 0 && receivedInput > normalAmount) {
+                    ElMessage.warning(`本次收款不能大于订单金额 ${normalAmount.toFixed(2)} 元`);
                     return;
                 }
 
@@ -5195,56 +5225,80 @@
 
                         ElMessage.success('订单修改成功');
                     } else {
-                        // 新增模式
-                        const now = new Date();
-                        const pad = (n, len) => String(n).padStart(len, '0');
-                        const orderNo = 'XSDD' + now.getFullYear() + pad(now.getMonth() + 1, 2) + pad(now.getDate(), 2)
-                            + pad(now.getHours(), 2) + pad(now.getMinutes(), 2) + pad(now.getSeconds(), 2) + pad(now.getMilliseconds(), 3);
-
-                        const orderData = {
-                            ...orderForm,
-                            orderNo,
-                            receivedAmount: round2(orderForm.receivedAmount),
-                            totalAmount: round2(orderTotalAmount.value),
-                            receivableAmount: round2(orderReceivable.value),
-                            currentDebt: round2(orderCurrentDebt.value)
+                        // 新增模式：拆单保存，先生成退单，再生成订单
+                        const pad = (n) => String(n).padStart(2, '0');
+                        const makeOrderNo = () => {
+                            const now = new Date();
+                            return 'XSDD' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+                                + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds())
+                                + String(now.getMilliseconds()).padStart(3, '0');
                         };
-
-                        const orderRes = await fetch('/api/order', {
-                            method: 'POST',
-                            headers: getAuthHeaders(),
-                            body: JSON.stringify(orderData)
-                        });
-                        const orderResult = await handleResponse(orderRes);
-                        if (!orderResult || orderResult.code !== 200) {
-                            ElMessage.error('提交订单失败'); return;
-                        }
-
-                        const savedOrderId = orderResult.data.orderId;
-
-                        // 保存商品明细
-                        for (let i = 0; i < orderItems.value.length; i++) {
-                            const item = orderItems.value[i];
-                            // 组装 specification：颜色;尺寸;码数
-                            const specParts = [item.itemColor || '', item.itemSize || ''];
-                            if (item.itemYardCode) specParts.push(item.itemYardCode);
-                            const itemData = {
-                                orderId: savedOrderId,
-                                seqNo: i + 1,
-                                productCode: item.productCode,
-                                productName: item.productName,
-                                specification: specParts.join(';'),
-                                unit: item.unit,
-                                quantity: item.quantity,
-                                unitPrice: round2(item.unitPrice),
-                                amount: round2(item.amount),
-                                remark: item.remark
+                        const saveOneOrder = async (items, orderNo, receivable, received, currentDebt, remark) => {
+                            const orderData = {
+                                ...orderForm,
+                                orderNo,
+                                remark,
+                                receivedAmount: received,
+                                totalAmount: receivable,
+                                receivableAmount: receivable,
+                                currentDebt: currentDebt
                             };
-                            await fetch('/api/order/item', {
+                            const orderRes = await fetch('/api/order', {
                                 method: 'POST',
                                 headers: getAuthHeaders(),
-                                body: JSON.stringify(itemData)
+                                body: JSON.stringify(orderData)
                             });
+                            const orderResult = await handleResponse(orderRes);
+                            if (!orderResult || orderResult.code !== 200) {
+                                return false;
+                            }
+                            const savedOrderId = orderResult.data.orderId;
+                            for (let i = 0; i < items.length; i++) {
+                                const item = items[i];
+                                const specParts = [item.itemColor || '', item.itemSize || ''];
+                                if (item.itemYardCode) specParts.push(item.itemYardCode);
+                                const itemData = {
+                                    orderId: savedOrderId,
+                                    seqNo: i + 1,
+                                    productCode: item.productCode,
+                                    productName: item.productName,
+                                    specification: specParts.join(';'),
+                                    unit: item.unit,
+                                    quantity: item.quantity,
+                                    unitPrice: round2(item.unitPrice),
+                                    amount: round2(item.amount),
+                                    remark: item.remark
+                                };
+                                await fetch('/api/order/item', {
+                                    method: 'POST',
+                                    headers: getAuthHeaders(),
+                                    body: JSON.stringify(itemData)
+                                });
+                            }
+                            return true;
+                        };
+
+                        const baseNo = makeOrderNo();
+                        let orderNoCounter = 0;
+                        const nextOrderNo = () => {
+                            orderNoCounter += 1;
+                            return orderNoCounter === 1 ? baseNo : baseNo + orderNoCounter;
+                        };
+
+                        let ok = true;
+                        if (refundItems.length > 0) {
+                            // 退单：应收为负，本次收款为 0，欠款 = 应收（抵扣客户欠款）
+                            ok = await saveOneOrder(refundItems, nextOrderNo(), round2(-refundAmount), 0, round2(-refundAmount), '');
+                            if (!ok) {
+                                ElMessage.error('提交退单失败'); return;
+                            }
+                        }
+                        if (normalItems.length > 0) {
+                            // 订单：正常销售单
+                            ok = await saveOneOrder(normalItems, nextOrderNo(), normalAmount, receivedInput, round2(normalAmount - receivedInput), orderForm.remark);
+                            if (!ok) {
+                                ElMessage.error('提交订单失败'); return;
+                            }
                         }
 
                         ElMessage.success('订单创建成功');
@@ -5735,6 +5789,16 @@
                 }, 200);
             };
 
+            // 金额统一两位小数显示
+            const formatMoney = (v) => (Number(v) || 0).toFixed(2);
+
+            // 上期欠款 = 客户累计欠款 - 本单欠款（除本单以外该客户还欠的钱）
+            const orderPrevDebt = computed(() => {
+                const total = Number(orderDetail.value?.customerTotalDebt || 0);
+                const current = Number(orderDetail.value?.order?.currentDebt || 0);
+                return total - current;
+            });
+
             const amountToChinese = (n) => {
                 const num = parseFloat(n);
                 if (isNaN(num) || num === 0) return '零元整';
@@ -5905,14 +5969,14 @@
                 productTree, showProductSelectDialog, expandedProductNames, expandedColorKeys,
                 openProductSelect, selectProduct, toggleProductGroup, toggleColorGroup,
                 countProductsInGroup, getSizeFromSpec,
-                paymentMethodOptions, statusOptions,
+                paymentMethodOptions, statusOptions, orderTypeOptions,
                 topbarTitle,
                 debtList, debtLoading, loadDebts, loadMoreDebts, exportDebts, exportingDebts, formatDateTime, totalValidDebt, totalClearedDebt, debtCountExVoided,
                 debtFilter, showDebtCustomerPanel, debtCustomerSearchText, debtCustomerFilteredList,
                 resetDebtFilter, toggleDebtFilter, toggleDebtCustomerFilter, toggleDebtCustomerPanel,
                 debtStatusOptions, toggleDebtStatusFilter, showDebtStatusPanel,
                 debtPageNum, debtPageSize, debtTotal, debtTotalPages,
-                printOrder, printTotalQty, printTotalAmount, amountToChinese, debtStatusText, debtStatusClass,
+                printOrder, printTotalQty, printTotalAmount, amountToChinese, formatMoney, orderPrevDebt, debtStatusText, debtStatusClass,
                 repaymentList, repaymentLoading, showRepaymentDialog, repaymentSaving, repaymentForm,
                 currentRepayDebt, customerDebtSummaries,
                 loadRepayments, loadMoreRepayments, loadCustomerDebtSummaries, openRepaymentDialog, quickRepay,
